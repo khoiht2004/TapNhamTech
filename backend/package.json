@@ -1,0 +1,52 @@
+{
+  "name": "tap-nham-hoa-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -n api,worker,cron \"npm:dev:api\" \"npm:dev:worker\" \"npm:dev:cron\"",
+    "dev:api": "tsx watch --tsconfig tsconfig.json src/main.ts",
+    "dev:worker": "tsx watch --tsconfig tsconfig.json src/worker.ts",
+    "dev:cron": "tsx watch --tsconfig tsconfig.json src/scheduler.ts",
+    "build": "prisma generate && tsc && tsc-alias && node scripts/copy-assets.mjs",
+    "start": "node dist/src/main.js",
+    "start:worker": "node dist/src/worker.js",
+    "start:cron": "node dist/src/scheduler.js",
+    "typecheck": "tsc --noEmit",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev"
+  },
+  "dependencies": {
+    "@prisma/adapter-mariadb": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "bcrypt": "^6.0.0",
+    "cloudinary": "^1.41.3",
+    "cors": "^2.8.6",
+    "cron": "^4.4.2",
+    "dotenv": "^18.0.10",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
+    "multer-storage-cloudinary": "^4.0.0",
+    "nodemailer": "^10.6.6",
+    "openai": "^7.74.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/cors": "^2.8.19",
+    "@types/ejs": "^3.1.5",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
+    "concurrently": "^10.1.0",
+    "prisma": "^7.10.1",
+    "tsc-alias": "^1.9.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  }
+}

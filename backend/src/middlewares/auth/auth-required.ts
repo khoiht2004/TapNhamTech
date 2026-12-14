@@ -1,0 +1,35 @@
+import type { NextFunction, Request, Response } from "express";
+import { Messages } from "@src/constants/index.js";
+import { AppError } from "@src/errors/app-error.js";
+import { authService } from "@src/modules/auth/auth.service.js";
+
+export async function authRequired(
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+) {
+  const header = req.headers.authorization;
+  const accessToken = header?.startsWith("Bearer ")
+    ? header.slice(7).trim()
+    : null;
+  if (!accessToken) throw AppError.unauthorized(Messages.UNAUTHORIZED);
+
+  // jwt.verify tự throw nếu sai chữ ký hoặc hết hạn → errorHandler xử lý
+  const payload = authService.verifyAccessToken(accessToken);
+
+  if (await authService.isTokenRevoked(accessToken)) {
+    throw AppError.unauthorized(Messages.UNAUTHORIZED);
+  }
+
+  const user = await authService.getUserById(payload.sub);
+  if (!user) throw AppError.unauthorized(Messages.USER_NOT_FOUND);
+
+  req.auth = { user, accessToken, payload };
+  next();
+}
+
+/** Dùng trong controller sau authRequired: lấy auth context đã chắc chắn tồn tại */
+export function getAuth(req: Request) {
+  if (!req.auth) throw AppError.unauthorized(Messages.UNAUTHORIZED);
+  return req.auth;
+}

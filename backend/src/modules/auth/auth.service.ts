@@ -1,0 +1,239 @@
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
+import { env } from "@src/config/env.js";
+import {
+  ACCESS_TOKEN_TTL_SECONDS,
+  BCRYPT_SALT_ROUNDS,
+  Messages,
+  OTP_TTL_MS,
+  REFRESH_TOKEN_TTL_MS,
+} from "@src/constants/index.js";
+import { AppError } from "@src/errors/app-error.js";
+import { queueService } from "@src/jobs/queue.service.js";
+import { prisma } from "@src/lib/prisma.js";
+import type { AuthUser } from "@src/types/auth.js";
+import type { AccessTokenPayload } from "@src/types/jwt.js";
+import { generateKey, generateOtp } from "@src/utils/crypto.js";
+import type {
+  ChangePasswordDto,
+  LoginDto,
+  RegisterDto,
+  TokenPair,
+  VerifyEmailDto,
+} from "./auth.types.js";
+
+/**
+ * Gộp auth.model + revokedToken.model + auth.service cũ.
+ * Prisma đã là data-access layer nên không cần thêm 1 lớp model bọc ngoài.
+ */
+class AuthService {
+  // ─── Token ──────────────────────────────────────────────────────────────────
+
+  verifyAccessToken(token: string) {
+    return jwt.verify(token, env.AUTH_JWT_SECRET) as AccessTokenPayload;
+  }
+
+  async isTokenRevoked(token: string) {
+    const count = await prisma.revokedToken.count({ where: { token } });
+    return count > 0;
+  }
+
+  private async issueTokens(userId: string): Promise<TokenPair> {
+    const expiredAt = Math.floor(Date.now() / 1000) + ACCESS_TOKEN_TTL_SECONDS;
+    const accessToken = jwt.sign(
+      { sub: userId, exp: expiredAt },
+      env.AUTH_JWT_SECRET,
+    );
+
+    const refreshToken = generateKey();
+    await prisma.refreshToken.create({
+      data: {
+        userId,
+        token: refreshToken,
+        expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
+      },
+    });
+
+    return { accessToken, refreshToken, expiredAt };
+  }
+
+  // ─── User ───────────────────────────────────────────────────────────────────
+
+  async getUserById(id: string): Promise<AuthUser | null> {
+    const user = await prisma.user.findUnique({
+      where: { id, isActive: true },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        isVerified: true,
+        profile: {
+          select: { fullName: true, phone: true, avatarUrl: true, bio: true },
+        },
+      },
+    });
+    if (!user) return null;
+
+    const { profile, ...rest } = user;
+    return {
+      ...rest,
+      name: profile?.fullName ?? null,
+      phone: profile?.phone ?? null,
+      avatarUrl: profile?.avatarUrl ?? null,
+      bio: profile?.bio ?? null,
+    };
+  }
+
+  // ─── Use cases ──────────────────────────────────────────────────────────────
+
+  async register({ name, email, password }: RegisterDto) {
+    const exists = await prisma.user.findUnique({
+      where: { email },
+      select: { id: true },
+    });
+    if (exists) throw AppError.conflict(Messages.EMAIL_EXISTS);
+
+    const user = await prisma.user.create({
+      data: {
+        email,
+        password: await bcrypt.hash(password, BCRYPT_SALT_ROUNDS),
+        profile: { create: { fullName: name } },
+      },
+      select: { id: true, email: true },
+    });
+
+    await this.sendVerificationOtp(user.id, user.email);
+    return user;
+  }
+
+  async login({ email, password }: LoginDto) {
+    const user = await prisma.user.findUnique({
+      where: { email },
+      select: {
+        id: true,
+        email: true,
+        password: true,
+        isVerified: true,
+        role: true,
+        isActive: true,
+      },
+    });
+
+    // Không phân biệt "sai email" và "sai mật khẩu" để tránh dò tài khoản
+    const isMatch = user
+      ? await bcrypt.compare(password, user.password)
+      : false;
+    if (!user || !isMatch || !user.isActive) {
+      throw AppError.unauthorized(Messages.INVALID_CREDENTIALS);
+    }
+    if (!user.isVerified) throw AppError.forbidden(Messages.NOT_VERIFIED);
+
+    const tokens = await this.issueTokens(user.id);
+    return { id: user.id, email: user.email, role: user.role, ...tokens };
+  }
+
+  async refresh(token: string) {
+    const stored = await prisma.refreshToken.findUnique({
+      where: { token },
+      select: { userId: true, expiresAt: true },
+    });
+    if (!stored || stored.expiresAt < new Date()) {
+      throw AppError.unauthorized(Messages.REFRESH_TOKEN_INVALID);
+    }
+
+    // Rotation: token cũ chỉ dùng được 1 lần
+    await prisma.refreshToken.deleteMany({ where: { token } });
+
+    const user = await this.getUserById(stored.userId);
+    if (!user) throw AppError.unauthorized(Messages.USER_NOT_FOUND);
+
+    return this.issueTokens(user.id);
+  }
+
+  async logout(userId: string, accessToken: string, exp: number) {
+    await prisma.revokedToken.create({
+      data: { token: accessToken, expiresAt: new Date(exp * 1000), userId },
+    });
+  }
+
+  async verifyEmail({ email, code }: VerifyEmailDto) {
+    const user = await prisma.user.findUnique({
+      where: { email },
+      select: {
+        id: true,
+        isVerified: true,
+        verificationCode: true,
+        verificationCodeExpAt: true,
+      },
+    });
+    if (!user) throw AppError.notFound(Messages.ACCOUNT_NOT_FOUND);
+    if (user.isVerified) throw AppError.badRequest(Messages.ALREADY_VERIFIED);
+    if (user.verificationCode !== code)
+      throw AppError.badRequest(Messages.OTP_INVALID);
+    if (
+      !user.verificationCodeExpAt ||
+      user.verificationCodeExpAt < new Date()
+    ) {
+      throw AppError.badRequest(Messages.OTP_EXPIRED);
+    }
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        isVerified: true,
+        verificationCode: null,
+        verificationCodeExpAt: null,
+      },
+    });
+  }
+
+  async resendVerification(email: string) {
+    const user = await prisma.user.findUnique({
+      where: { email },
+      select: { id: true, email: true, isVerified: true },
+    });
+    if (!user) throw AppError.notFound(Messages.ACCOUNT_NOT_FOUND);
+    if (user.isVerified) throw AppError.badRequest(Messages.ALREADY_VERIFIED);
+
+    await this.sendVerificationOtp(user.id, user.email);
+  }
+
+  async changePassword(
+    user: AuthUser,
+    { oldPassword, newPassword }: ChangePasswordDto,
+  ) {
+    const current = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: { password: true },
+    });
+    if (!current || !(await bcrypt.compare(oldPassword, current.password))) {
+      throw AppError.badRequest(Messages.WRONG_PASSWORD);
+    }
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { password: await bcrypt.hash(newPassword, BCRYPT_SALT_ROUNDS) },
+    });
+    await queueService.push(
+      "sendPasswordChangeEmail",
+      { email: user.email },
+      1,
+    );
+  }
+
+  // ─── Helpers ────────────────────────────────────────────────────────────────
+
+  private async sendVerificationOtp(userId: string, email: string) {
+    const code = generateOtp();
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        verificationCode: code,
+        verificationCodeExpAt: new Date(Date.now() + OTP_TTL_MS),
+      },
+    });
+    await queueService.push("sendVerificationEmail", { email, code }, 1);
+  }
+}
+
+export const authService = new AuthService();

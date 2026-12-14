@@ -1,0 +1,20 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+*.tsbuildinfo
+
+# prisma client (sinh lại bằng `npm run prisma:generate`)
+generated/
+
+# env & secrets
+.env
+.env.*
+!.env.example
+*.pem
+!isrgrootx1.pem.example
+
+# logs & OS
+*.log
+.DS_Store

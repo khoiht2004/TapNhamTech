@@ -1,0 +1,13 @@
+// Prisma multi-file schema: mỗi entity 1 file trong folder này.
+// File này chỉ giữ generator + datasource.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../../generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "mysql"
+}
