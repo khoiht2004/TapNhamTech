@@ -32,7 +32,7 @@ const envSchema = z.object({
 
   // Mail
   MAIL_FROM_ADDRESS: z.string().email(),
-  MAIL_FROM_NAME: z.string().default("Tap Nham Hoa"),
+  MAIL_FROM_NAME: z.string().default("Tạp Nham Tech"),
   GOOGLE_APP_PASSWORD: z.string().min(1),
 
   // Cloudinary (optional: chỉ cần khi dùng upload)
