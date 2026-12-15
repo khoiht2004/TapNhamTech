@@ -1,0 +1,16 @@
+// Sản phẩm yêu thích
+model Wishlist {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  publicId  String   @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  userId Int  @map("user_id") @db.UnsignedInt
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  productId Int     @map("product_id") @db.UnsignedInt
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([productId])
+  @@map("wishlists")
+}

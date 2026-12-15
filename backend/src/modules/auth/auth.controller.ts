@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { HttpStatus, Messages } from "@src/constants/index.js";
 import { getAuth } from "@src/middlewares/auth/auth-required.js";
+import { toPublicUser } from "@src/types/auth.js";
 import { authService } from "./auth.service.js";
 import type {
   ChangePasswordDto,
@@ -52,7 +53,7 @@ export async function refreshToken(
 }
 
 export function getMe(req: Request, res: Response) {
-  res.success(HttpStatus.OK, getAuth(req).user);
+  res.success(HttpStatus.OK, toPublicUser(getAuth(req).user));
 }
 
 export async function logout(req: Request, res: Response) {

@@ -5,16 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently -n api,worker,cron \"npm:dev:api\" \"npm:dev:worker\" \"npm:dev:cron\"",
-    "dev:api": "tsx watch --tsconfig tsconfig.json src/main.ts",
-    "dev:worker": "tsx watch --tsconfig tsconfig.json src/worker.ts",
-    "dev:cron": "tsx watch --tsconfig tsconfig.json src/scheduler.ts",
+    "dev:api": "node --watch --watch-preserve-output --import tsx src/main.ts",
+    "dev:worker": "node --watch --watch-preserve-output --import tsx src/worker.ts",
+    "dev:cron": "node --watch --watch-preserve-output --import tsx src/scheduler.ts",
     "build": "prisma generate && tsc && tsc-alias && node scripts/copy-assets.mjs",
     "start": "node dist/src/main.js",
     "start:worker": "node dist/src/worker.js",
     "start:cron": "node dist/src/scheduler.js",
     "typecheck": "tsc --noEmit",
     "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev"
+    "prisma:migrate": "prisma migrate dev",
+    "db:seed": "node --import tsx prisma/seed.ts"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "^7.10.1",

@@ -1,0 +1,35 @@
+// Mỗi user 1 giỏ hàng
+model Cart {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  publicId  String   @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  userId Int  @unique @map("user_id") @db.UnsignedInt
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  items CartItem[]
+
+  @@map("carts")
+}
+
+// Giỏ chỉ lưu variant + số lượng. Giá luôn lấy giá hiện tại của variant,
+// chỉ "chốt" giá khi tạo đơn (OrderItem)
+model CartItem {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  publicId  String   @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
+  quantity  Int
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cartId Int  @map("cart_id") @db.UnsignedInt
+  cart   Cart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+
+  variantId Int            @map("variant_id") @db.UnsignedInt
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  // Cùng 1 variant thì cộng dồn quantity, không tạo dòng mới
+  @@unique([cartId, variantId])
+  @@index([variantId])
+  @@map("cart_items")
+}

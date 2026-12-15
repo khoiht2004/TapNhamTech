@@ -1,0 +1,26 @@
+// Dòng sản phẩm: gom các model cùng thế hệ.
+// VD: "iPhone 18 series" gồm iPhone 18, 18 Plus, 18 Pro, 18 Pro Max (mỗi cái là 1 Product)
+// → bộ lọc "Chọn iPhone theo dòng"
+model ProductSeries {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  publicId  String   @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
+  name      String   @db.VarChar(100)
+  slug      String   @unique @db.VarChar(120)
+  sortOrder Int      @default(0) @map("sort_order")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  brandId Int?   @map("brand_id") @db.UnsignedInt
+  brand   Brand? @relation(fields: [brandId], references: [id], onDelete: SetNull)
+
+  // Series thuộc danh mục nào (để chỉ hiện "dòng iPhone" ở danh mục Điện thoại)
+  categoryId Int      @map("category_id") @db.UnsignedInt
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  products Product[]
+
+  @@index([categoryId, isActive])
+  @@index([brandId])
+  @@map("product_series")
+}

@@ -1,5 +1,5 @@
 export type AccessTokenPayload = {
-  /** userId */
+  /** publicId của user (KHÔNG dùng id tự tăng) */
   sub: string;
   /** Unix timestamp (giây) */
   exp: number;

@@ -1,7 +1,8 @@
-export type Role = "ADMIN" | "USER";
+export type Role = "ADMIN" | "STAFF" | "USER";
 
 /** GET /auth/me */
 export type User = {
+  /** publicId (uuid) phía backend */
   id: string;
   email: string;
   role: Role;
@@ -9,7 +10,6 @@ export type User = {
   name: string | null;
   phone: string | null;
   avatarUrl: string | null;
-  bio: string | null;
 };
 
 export type TokenPair = {
@@ -25,6 +25,7 @@ export type LoginResponse = TokenPair & Pick<User, "id" | "email" | "role">;
 /** POST /auth/register */
 export type RegisterResponse = {
   message: string;
+  /** publicId (uuid) phía backend */
   id: string;
   email: string;
 };

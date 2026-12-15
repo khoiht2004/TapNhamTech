@@ -1,0 +1,26 @@
+// Danh mục dạng cây: Laptop → Laptop Gaming, Laptop Văn phòng...
+model Category {
+  id          Int      @id @default(autoincrement()) @db.UnsignedInt
+  publicId    String   @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
+  name        String   @db.VarChar(100)
+  slug        String   @unique @db.VarChar(120)
+  description String?  @db.Text
+  imageUrl    String?  @map("image_url")
+  sortOrder   Int      @default(0) @map("sort_order")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Tự tham chiếu: null = danh mục gốc.
+  // Restrict: phải xử lý danh mục con trước khi xóa danh mục cha
+  parentId Int?       @map("parent_id") @db.UnsignedInt
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children Category[] @relation("CategoryTree")
+
+  products   Product[]
+  attributes CategoryAttribute[]
+  series     ProductSeries[]
+
+  @@index([parentId])
+  @@map("categories")
+}

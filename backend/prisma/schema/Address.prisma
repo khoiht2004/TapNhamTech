@@ -1,0 +1,21 @@
+// Sổ địa chỉ giao hàng của user (1 user nhiều địa chỉ, 1 cái mặc định)
+model Address {
+  id            Int      @id @default(autoincrement()) @db.UnsignedInt
+  publicId      String   @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
+  recipientName String   @map("recipient_name") @db.VarChar(100)
+  phone         String   @db.VarChar(20)
+  province      String   @db.VarChar(100)
+  // Từ 07/2025 VN bỏ cấp huyện (chỉ còn tỉnh → xã/phường) → district để optional
+  district      String?  @db.VarChar(100)
+  ward          String   @db.VarChar(100)
+  street        String   @db.VarChar(255)
+  isDefault     Boolean  @default(false) @map("is_default")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  userId Int  @map("user_id") @db.UnsignedInt
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("addresses")
+}

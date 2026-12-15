@@ -1,0 +1,97 @@
+enum OrderStatus {
+  PENDING // chờ xác nhận
+  CONFIRMED // đã xác nhận
+  PACKING // đang đóng gói
+  SHIPPING // đang giao
+  DELIVERED // giao thành công
+  CANCELLED // đã hủy
+  RETURNED // hoàn hàng
+}
+
+model Order {
+  id             Int         @id @default(autoincrement()) @db.UnsignedInt
+  publicId       String      @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
+  // Mã đơn hiển thị cho khách, vd: TNT2612140001
+  code           String      @unique @db.VarChar(20)
+  status         OrderStatus @default(PENDING)
+  subtotal       Decimal     @db.Decimal(15, 0) // tổng tiền hàng
+  discountAmount Decimal     @default(0) @map("discount_amount") @db.Decimal(15, 0)
+  shippingFee    Decimal     @default(0) @map("shipping_fee") @db.Decimal(15, 0)
+  total          Decimal     @db.Decimal(15, 0) // = subtotal - discount + shipping
+  note           String?     @db.VarChar(500)
+  cancelReason   String?     @map("cancel_reason") @db.VarChar(500)
+  // Snapshot mã giảm giá đã áp (coupon bị xóa vẫn còn biết đơn dùng mã gì)
+  couponCode     String?     @map("coupon_code") @db.VarChar(50)
+
+  // Snapshot địa chỉ lúc đặt: user sửa/xóa Address sau này không ảnh hưởng đơn cũ
+  recipientName String  @map("recipient_name") @db.VarChar(100)
+  phone         String  @db.VarChar(20)
+  province      String  @db.VarChar(100)
+  district      String? @db.VarChar(100)
+  ward          String  @db.VarChar(100)
+  street        String  @db.VarChar(255)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Restrict: không cho xóa user còn đơn hàng (khóa tài khoản bằng isActive thay vì xóa)
+  userId Int  @map("user_id") @db.UnsignedInt
+  user   User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  items         OrderItem[]
+  statusHistory OrderStatusHistory[]
+  payments      Payment[]
+  couponUsage   CouponUsage?
+
+  couponId Int?    @map("coupon_id") @db.UnsignedInt
+  coupon   Coupon? @relation(fields: [couponId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@map("orders")
+}
+
+// Snapshot sản phẩm lúc mua: admin đổi giá/tên/xóa sản phẩm không làm sai đơn cũ
+model OrderItem {
+  id          Int     @id @default(autoincrement()) @db.UnsignedInt
+  publicId    String  @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
+  productName String  @map("product_name") @db.VarChar(255)
+  variantName String  @map("variant_name") @db.VarChar(255)
+  sku         String  @db.VarChar(64)
+  imageUrl    String? @map("image_url")
+  unitPrice   Decimal @map("unit_price") @db.Decimal(15, 0) // giá thực tế lúc mua (đã tính sale)
+  quantity    Int
+
+  orderId Int   @map("order_id") @db.UnsignedInt
+  order   Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  // Giữ link tới variant để xem lại sản phẩm; variant bị xóa thì còn snapshot
+  variantId Int?            @map("variant_id") @db.UnsignedInt
+  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  review Review?
+
+  @@index([orderId])
+  @@index([variantId])
+  @@map("order_items")
+}
+
+// Timeline trạng thái đơn (hiển thị trang theo dõi đơn + audit)
+model OrderStatusHistory {
+  id         Int          @id @default(autoincrement()) @db.UnsignedInt
+  publicId   String       @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
+  fromStatus OrderStatus? @map("from_status") // null = lúc tạo đơn
+  toStatus   OrderStatus  @map("to_status")
+  note       String?      @db.VarChar(500)
+  createdAt  DateTime     @default(now()) @map("created_at")
+
+  orderId Int   @map("order_id") @db.UnsignedInt
+  order   Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  // Ai đổi trạng thái (admin hoặc chính khách khi tự hủy)
+  changedById Int?  @map("changed_by_id") @db.UnsignedInt
+  changedBy   User? @relation("OrderStatusChanges", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+  @@map("order_status_histories")
+}

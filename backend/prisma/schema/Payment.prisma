@@ -1,0 +1,36 @@
+enum PaymentMethod {
+  COD
+  VNPAY
+  MOMO
+  BANK_TRANSFER
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+// 1 đơn có thể có nhiều lần thanh toán (thanh toán online lỗi → thử lại)
+model Payment {
+  id            Int           @id @default(autoincrement()) @db.UnsignedInt
+  publicId      String        @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
+  method        PaymentMethod
+  status        PaymentStatus @default(PENDING)
+  amount        Decimal       @db.Decimal(15, 0)
+  // Mã giao dịch phía cổng thanh toán (VNPAY/MOMO), null với COD
+  transactionId String?       @unique @map("transaction_id") @db.VarChar(100)
+  // Lưu nguyên response/callback của cổng thanh toán để đối soát
+  rawResponse   Json?         @map("raw_response")
+  paidAt        DateTime?     @map("paid_at")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  orderId Int   @map("order_id") @db.UnsignedInt
+  order   Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([status])
+  @@map("payments")
+}

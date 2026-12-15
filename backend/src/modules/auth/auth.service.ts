@@ -38,17 +38,20 @@ class AuthService {
     return count > 0;
   }
 
-  private async issueTokens(userId: string): Promise<TokenPair> {
+  private async issueTokens(user: {
+    id: number;
+    publicId: string;
+  }): Promise<TokenPair> {
     const expiredAt = Math.floor(Date.now() / 1000) + ACCESS_TOKEN_TTL_SECONDS;
     const accessToken = jwt.sign(
-      { sub: userId, exp: expiredAt },
+      { sub: user.publicId, exp: expiredAt },
       env.AUTH_JWT_SECRET,
     );
 
     const refreshToken = generateKey();
     await prisma.refreshToken.create({
       data: {
-        userId,
+        userId: user.id,
         token: refreshToken,
         expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
       },
@@ -59,16 +62,20 @@ class AuthService {
 
   // ─── User ───────────────────────────────────────────────────────────────────
 
-  async getUserById(id: string): Promise<AuthUser | null> {
-    const user = await prisma.user.findUnique({
-      where: { id, isActive: true },
+  /** Tìm user đang active theo id nội bộ hoặc publicId (từ JWT) */
+  async findAuthUser(
+    where: { id: number } | { publicId: string },
+  ): Promise<AuthUser | null> {
+    const user = await prisma.user.findFirst({
+      where: { ...where, isActive: true },
       select: {
         id: true,
+        publicId: true,
         email: true,
         role: true,
         isVerified: true,
         profile: {
-          select: { fullName: true, phone: true, avatarUrl: true, bio: true },
+          select: { fullName: true, phone: true, avatarUrl: true },
         },
       },
     });
@@ -80,7 +87,6 @@ class AuthService {
       name: profile?.fullName ?? null,
       phone: profile?.phone ?? null,
       avatarUrl: profile?.avatarUrl ?? null,
-      bio: profile?.bio ?? null,
     };
   }
 
@@ -99,11 +105,11 @@ class AuthService {
         password: await bcrypt.hash(password, BCRYPT_SALT_ROUNDS),
         profile: { create: { fullName: name } },
       },
-      select: { id: true, email: true },
+      select: { id: true, publicId: true, email: true },
     });
 
     await this.sendVerificationOtp(user.id, user.email);
-    return user;
+    return { id: user.publicId, email: user.email };
   }
 
   async login({ email, password }: LoginDto) {
@@ -111,6 +117,7 @@ class AuthService {
       where: { email },
       select: {
         id: true,
+        publicId: true,
         email: true,
         password: true,
         isVerified: true,
@@ -128,8 +135,13 @@ class AuthService {
     }
     if (!user.isVerified) throw AppError.forbidden(Messages.NOT_VERIFIED);
 
-    const tokens = await this.issueTokens(user.id);
-    return { id: user.id, email: user.email, role: user.role, ...tokens };
+    const tokens = await this.issueTokens(user);
+    return {
+      id: user.publicId,
+      email: user.email,
+      role: user.role,
+      ...tokens,
+    };
   }
 
   async refresh(token: string) {
@@ -144,13 +156,13 @@ class AuthService {
     // Rotation: token cũ chỉ dùng được 1 lần
     await prisma.refreshToken.deleteMany({ where: { token } });
 
-    const user = await this.getUserById(stored.userId);
+    const user = await this.findAuthUser({ id: stored.userId });
     if (!user) throw AppError.unauthorized(Messages.USER_NOT_FOUND);
 
-    return this.issueTokens(user.id);
+    return this.issueTokens(user);
   }
 
-  async logout(userId: string, accessToken: string, exp: number) {
+  async logout(userId: number, accessToken: string, exp: number) {
     await prisma.revokedToken.create({
       data: { token: accessToken, expiresAt: new Date(exp * 1000), userId },
     });
@@ -223,7 +235,7 @@ class AuthService {
 
   // ─── Helpers ────────────────────────────────────────────────────────────────
 
-  private async sendVerificationOtp(userId: string, email: string) {
+  private async sendVerificationOtp(userId: number, email: string) {
     const code = generateOtp();
     await prisma.user.update({
       where: { id: userId },

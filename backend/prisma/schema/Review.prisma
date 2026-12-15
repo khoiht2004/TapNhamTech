@@ -1,0 +1,25 @@
+// Đánh giá sản phẩm: chỉ người đã mua mới được đánh giá (gắn với OrderItem),
+// mỗi lần mua đánh giá 1 lần
+model Review {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  publicId  String   @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
+  rating    Int      @db.UnsignedTinyInt // 1-5, validate ở tầng zod
+  content   String?  @db.Text
+  isHidden  Boolean  @default(false) @map("is_hidden") // admin ẩn review vi phạm
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  userId Int  @map("user_id") @db.UnsignedInt
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Lưu thẳng productId để query "review của sản phẩm X" không phải join qua OrderItem
+  productId Int     @map("product_id") @db.UnsignedInt
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  orderItemId Int       @unique @map("order_item_id") @db.UnsignedInt
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@index([productId, isHidden, createdAt])
+  @@index([userId])
+  @@map("reviews")
+}

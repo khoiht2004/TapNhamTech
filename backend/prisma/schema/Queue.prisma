@@ -1,5 +1,6 @@
 model Queue {
-  id         Int      @id @default(autoincrement())
+  id         Int      @id @default(autoincrement()) @db.UnsignedInt
+  publicId   String   @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
   type       String   @map("type") @db.VarChar(255)
   payload    String   @map("payload") @db.Text
   status     String   @default("pending") @map("status") @db.VarChar(255)
