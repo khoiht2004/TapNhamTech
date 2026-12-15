@@ -1,8 +1,7 @@
 ---
-name: "TNH Tech Commerce"
-description: "Hệ thống thiết kế dành cho sàn thương mại điện tử công nghệ Tạp Nham Hóa (TNH), kết hợp sắc xanh ngọc lục bảo kỹ thuật, điểm nhấn hổ phách Flash Sale và bo góc 12px đồng bộ."
+name: "TNT Commerce"
+description: "Hệ thống thiết kế dành cho sàn thương mại điện tử công nghệ Tạp Nham Tech (TNT), kết hợp sắc xanh ngọc lục bảo kỹ thuật, điểm nhấn hổ phách Flash Sale và bo góc 12px đồng bộ."
 ---
-
 ## Overview
 
 Tạp Nham Tech (TNT) là sàn thương mại điện tử chuyên biệt về thiết bị công nghệ, linh kiện PC, laptop, điện thoại và phụ kiện chính hãng tại Việt Nam. Giao diện mang phong cách **Hiện đại & Kỹ thuật (Modern Technical)** — sạch sẽ, có cấu trúc lưới rõ ràng, thông số kỹ thuật minh bạch và phân cấp thông tin trực diện để người dùng vừa dễ dàng săn deal công nghệ, vừa thao tác nhanh trên bảng điều khiển quản trị.
