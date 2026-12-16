@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Đăng nhập" };
 
 export default function LoginPage() {
   return (
-    <AuthCard title="Đăng nhập" description="Chào mừng bạn quay lại">
+    <AuthCard title="Đăng nhập" description="Theo dõi đơn hàng, tích điểm bảo hành và săn Flash Sale.">
       {/* LoginForm dùng useSearchParams → cần Suspense để phần còn lại được prerender */}
       <Suspense>
         <LoginForm />

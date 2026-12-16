@@ -1,22 +1,15 @@
 import type { ReactNode } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-export function AuthCard({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description?: string;
-  children: ReactNode;
-}) {
+type AuthCardProps = { title: string; description?: string; children: ReactNode };
+
+export function AuthCard({ title, description, children }: AuthCardProps) {
   return (
-    <Card className="w-full max-w-sm">
-      <CardHeader>
-        <CardTitle className="text-xl">{title}</CardTitle>
-        {description && <CardDescription>{description}</CardDescription>}
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
+    <section className="flex w-full max-w-md flex-col gap-6 rounded-lg border border-outline-variant bg-surface-lowest p-6 sm:p-8">
+      <header className="flex flex-col gap-1 text-center">
+        <h1 className="typo-headline-md text-on-surface">{title}</h1>
+        {description && <p className="text-sm text-on-surface-variant">{description}</p>}
+      </header>
+      {children}
+    </section>
   );
 }

@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-// Rule khớp với backend (src/modules/auth/auth.schema.ts)
-
 const emailSchema = z
   .string()
   .trim()
@@ -18,10 +16,15 @@ const passwordSchema = z
 
 export const registerSchema = z
   .object({
-    name: z.string().trim().min(2, "Tên ít nhất 2 ký tự"),
+    name: z.string().trim().min(2, "Họ tên ít nhất 2 ký tự"),
+    phone: z
+      .string()
+      .transform((v) => v.replace(/\s+/g, ""))
+      .pipe(z.string().regex(/^0\d{9}$/, "Số điện thoại gồm 10 số, bắt đầu bằng 0")),
     email: emailSchema,
     password: passwordSchema,
     confirmPassword: z.string().min(1, "Vui lòng xác nhận mật khẩu"),
+    agreeTerms: z.boolean().refine((v) => v, "Bạn cần đồng ý với điều khoản để tiếp tục"),
   })
   .refine((d) => d.password === d.confirmPassword, {
     message: "Mật khẩu xác nhận không khớp",
@@ -31,6 +34,7 @@ export const registerSchema = z
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, "Vui lòng nhập mật khẩu"),
+  remember: z.boolean(),
 });
 
 export const verifyEmailSchema = z.object({

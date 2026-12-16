@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { useIsHydrated } from "@/hooks/use-is-hydrated";
 import { useGetMeQuery } from "@/services/auth.service";
 import { markChecked } from "@/store/slices/auth.slice";
 import { useAppDispatch } from "@/store/hooks";
@@ -19,7 +20,7 @@ export function AuthInitializer() {
     () => Boolean(tokenStorage.getAccessToken()),
     () => false,
   );
-  const isHydrated = useSyncExternalStore(subscribe, () => true, () => false);
+  const isHydrated = useIsHydrated();
 
   useEffect(() => {
     if (isHydrated && !hasToken) dispatch(markChecked());

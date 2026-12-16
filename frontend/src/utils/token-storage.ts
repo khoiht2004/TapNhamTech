@@ -3,18 +3,31 @@ import type { TokenPair } from "@/types";
 
 const isBrowser = () => typeof window !== "undefined";
 
-/** Gom mọi thao tác localStorage về 1 chỗ (Base_FE cũ dùng lẫn lộn 2 bộ key) */
-export const tokenStorage = {
-  getAccessToken: () => (isBrowser() ? localStorage.getItem(ACCESS_TOKEN_KEY) : null),
-  getRefreshToken: () => (isBrowser() ? localStorage.getItem(REFRESH_TOKEN_KEY) : null),
+/** "Ghi nhớ đăng nhập" → localStorage, không ghi nhớ → sessionStorage (mất khi đóng tab) */
+const read = (key: string) =>
+  isBrowser() ? (localStorage.getItem(key) ?? sessionStorage.getItem(key)) : null;
 
-  save({ accessToken, refreshToken }: Pick<TokenPair, "accessToken" | "refreshToken">) {
-    localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-    localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+/** Lần refresh token sau giữ nguyên nơi lưu cũ */
+const isRemembered = () => isBrowser() && localStorage.getItem(REFRESH_TOKEN_KEY) !== null;
+
+export const tokenStorage = {
+  getAccessToken: () => read(ACCESS_TOKEN_KEY),
+  getRefreshToken: () => read(REFRESH_TOKEN_KEY),
+
+  save(
+    { accessToken, refreshToken }: Pick<TokenPair, "accessToken" | "refreshToken">,
+    remember = isRemembered(),
+  ) {
+    tokenStorage.clear();
+    const storage = remember ? localStorage : sessionStorage;
+    storage.setItem(ACCESS_TOKEN_KEY, accessToken);
+    storage.setItem(REFRESH_TOKEN_KEY, refreshToken);
   },
 
   clear() {
-    localStorage.removeItem(ACCESS_TOKEN_KEY);
-    localStorage.removeItem(REFRESH_TOKEN_KEY);
+    for (const storage of [localStorage, sessionStorage]) {
+      storage.removeItem(ACCESS_TOKEN_KEY);
+      storage.removeItem(REFRESH_TOKEN_KEY);
+    }
   },
 };

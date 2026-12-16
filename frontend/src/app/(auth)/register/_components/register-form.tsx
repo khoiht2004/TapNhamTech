@@ -1,63 +1,80 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { MailIcon, PhoneIcon, UserIcon } from "lucide-react";
+import { CheckboxField } from "@/components/form/checkbox-field";
 import { FormField } from "@/components/form/form-field";
+import { PasswordField } from "@/components/form/password-field";
 import { SubmitButton } from "@/components/form/submit-button";
 import { routes } from "@/config/routes";
-import { getErrorMessage } from "@/services/base-query";
-import { useRegisterMutation } from "@/services/auth.service";
-import { registerSchema, type RegisterForm as RegisterValues } from "@/validations/auth.schema";
+import { useRegisterForm } from "../_hooks/use-register-form";
 
 export function RegisterForm() {
-  const router = useRouter();
-  const [registerUser, { isLoading }] = useRegisterMutation();
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<RegisterValues>({ resolver: zodResolver(registerSchema) });
-
-  const onSubmit = async (values: RegisterValues) => {
-    const body = { name: values.name, email: values.email, password: values.password };
-    try {
-      const data = await registerUser(body).unwrap();
-      toast.success(data.message);
-      router.push(`${routes.verifyEmail}?email=${encodeURIComponent(data.email)}`);
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Đăng ký thất bại"));
-    }
-  };
+  const { form, onSubmit, isLoading } = useRegisterForm();
+  const { register, control, formState } = form;
+  const { errors } = formState;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-      <FormField label="Họ tên" autoComplete="name" error={errors.name?.message} {...register("name")} />
-      <FormField label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register("email")} />
-      <FormField
-        label="Mật khẩu"
-        type="password"
-        autoComplete="new-password"
-        error={errors.password?.message}
-        {...register("password")}
-      />
-      <FormField
-        label="Xác nhận mật khẩu"
-        type="password"
-        autoComplete="new-password"
-        error={errors.confirmPassword?.message}
-        {...register("confirmPassword")}
-      />
-      <SubmitButton isLoading={isLoading}>Đăng ký</SubmitButton>
-      <p className="text-center text-sm text-muted-foreground">
+    <>
+      <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+        <FormField
+          label="Họ và tên"
+          icon={UserIcon}
+          autoComplete="name"
+          placeholder="Ví dụ: Nguyễn Minh Tuấn"
+          error={errors.name?.message}
+          {...register("name")}
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField
+            label="Số điện thoại"
+            type="tel"
+            inputMode="numeric"
+            icon={PhoneIcon}
+            autoComplete="tel"
+            placeholder="0908 456 789"
+            className="tabular-nums"
+            error={errors.phone?.message}
+            {...register("phone")}
+          />
+          <FormField
+            label="Email"
+            type="email"
+            icon={MailIcon}
+            autoComplete="email"
+            placeholder="ban@email.com"
+            error={errors.email?.message}
+            {...register("email")}
+          />
+        </div>
+        <PasswordField
+          label="Mật khẩu"
+          autoComplete="new-password"
+          placeholder="Tối thiểu 8 ký tự, gồm chữ và số"
+          error={errors.password?.message}
+          {...register("password")}
+        />
+        <PasswordField
+          label="Xác nhận mật khẩu"
+          autoComplete="new-password"
+          placeholder="Nhập lại mật khẩu"
+          error={errors.confirmPassword?.message}
+          {...register("confirmPassword")}
+        />
+        <CheckboxField
+          control={control}
+          name="agreeTerms"
+          label="Tôi đồng ý với Điều khoản dịch vụ & Chính sách bảo mật của Tạp Nham Tech"
+        />
+        <SubmitButton isLoading={isLoading}>Đăng ký</SubmitButton>
+      </form>
+
+      <p className="text-center text-sm text-on-surface-variant">
         Đã có tài khoản?{" "}
-        <Link href={routes.login} className="font-medium text-foreground underline underline-offset-4">
-          Đăng nhập
+        <Link href={routes.login} className="typo-label-lg text-primary hover:underline">
+          Đăng nhập ngay
         </Link>
       </p>
-    </form>
+    </>
   );
 }

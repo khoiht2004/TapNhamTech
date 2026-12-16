@@ -7,7 +7,7 @@ import { routes } from "@/config/routes";
 import { useAppSelector } from "@/store/hooks";
 
 /**
- * Chặn route cần đăng nhập (thay cho PrivateLayout của Base_FE).
+ * Chặn route cần đăng nhập.
  * Lưu ý: đây chỉ là chặn ở UI. Dữ liệu thật được bảo vệ bởi backend (authRequired).
  */
 export function PrivateGuard({ children }: { children: ReactNode }) {
@@ -23,7 +23,7 @@ export function PrivateGuard({ children }: { children: ReactNode }) {
 
   if (!isChecked || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="flex flex-1 items-center justify-center py-20">
         <Loader2Icon className="text-muted-foreground size-6 animate-spin" />
       </div>
     );

@@ -11,7 +11,7 @@ export function GuestGuard({ children }: { children: ReactNode }) {
   const user = useAppSelector((state) => state.auth.user);
 
   useEffect(() => {
-    if (user) router.replace(routes.dashboard);
+    if (user) router.replace(routes.home);
   }, [user, router]);
 
   return children;

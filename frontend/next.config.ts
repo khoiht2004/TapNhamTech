@@ -1,11 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   experimental: {
     agentFeedback: true,
   },
   cacheComponents: true,
+  images: {
+    // Ảnh sản phẩm (dữ liệu seed lấy từ CellphoneS)
+    remotePatterns: [{ protocol: "https", hostname: "cdn2.cellphones.com.vn" }],
+  },
   partialPrefetching: true,
   reactCompiler: true,
   turbopack: {

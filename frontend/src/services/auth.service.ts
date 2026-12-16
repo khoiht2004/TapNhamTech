@@ -3,7 +3,8 @@ import type { LoginResponse, RegisterResponse, TokenPair, User } from "@/types";
 import type { ChangePasswordForm, LoginForm, RegisterForm } from "@/validations/auth.schema";
 import { unwrapData } from "./base-query";
 
-type RegisterBody = Omit<RegisterForm, "confirmPassword">;
+type RegisterBody = Pick<RegisterForm, "name" | "phone" | "email" | "password">;
+type LoginBody = Pick<LoginForm, "email" | "password">;
 
 export const authService = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
@@ -11,7 +12,7 @@ export const authService = apiSlice.injectEndpoints({
       query: (body) => ({ url: "/auth/register", method: "POST", body }),
       transformResponse: unwrapData<RegisterResponse>,
     }),
-    login: builder.mutation<LoginResponse, LoginForm>({
+    login: builder.mutation<LoginResponse, LoginBody>({
       query: (body) => ({ url: "/auth/login", method: "POST", body }),
       transformResponse: unwrapData<LoginResponse>,
       invalidatesTags: ["User"],

@@ -1,10 +1,6 @@
 import type { ReactNode } from "react";
-import { PrivateGuard } from "@/components/guards/private-guard";
+import { PrivateLayout } from "@/components/layouts/private-layout";
 
-export default function PrivateLayout({ children }: { children: ReactNode }) {
-  return (
-    <PrivateGuard>
-      <div className="flex min-h-screen flex-col">{children}</div>
-    </PrivateGuard>
-  );
+export default function Layout({ children }: { children: ReactNode }) {
+  return <PrivateLayout>{children}</PrivateLayout>;
 }

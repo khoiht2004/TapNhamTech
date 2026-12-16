@@ -1,12 +1,6 @@
 import type { ReactNode } from "react";
-import { GuestGuard } from "@/components/guards/guest-guard";
+import { AuthLayout } from "@/components/layouts/auth-layout";
 
-export default function AuthLayout({ children }: { children: ReactNode }) {
-  return (
-    <GuestGuard>
-      <main className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
-        {children}
-      </main>
-    </GuestGuard>
-  );
+export default function Layout({ children }: { children: ReactNode }) {
+  return <AuthLayout>{children}</AuthLayout>;
 }

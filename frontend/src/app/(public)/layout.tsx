@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
-export default function PublicLayout({ children }: { children: ReactNode }) {
-  return <div className="flex min-h-screen flex-col">{children}</div>;
+import { PublicLayout } from "@/components/layouts/public-layout";
+
+export default function Layout({ children }: { children: ReactNode }) {
+  return <PublicLayout>{children}</PublicLayout>;
 }

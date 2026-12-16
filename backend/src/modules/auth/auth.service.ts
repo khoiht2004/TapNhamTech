@@ -92,7 +92,7 @@ class AuthService {
 
   // ─── Use cases ──────────────────────────────────────────────────────────────
 
-  async register({ name, email, password }: RegisterDto) {
+  async register({ name, email, phone, password }: RegisterDto) {
     const exists = await prisma.user.findUnique({
       where: { email },
       select: { id: true },
@@ -103,7 +103,7 @@ class AuthService {
       data: {
         email,
         password: await bcrypt.hash(password, BCRYPT_SALT_ROUNDS),
-        profile: { create: { fullName: name } },
+        profile: { create: { fullName: name, phone: phone ?? null } },
       },
       select: { id: true, publicId: true, email: true },
     });

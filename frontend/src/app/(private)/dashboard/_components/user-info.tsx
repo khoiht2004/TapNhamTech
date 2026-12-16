@@ -1,35 +1,27 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { LogOutIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { routes } from "@/config/routes";
-import { useLogoutMutation } from "@/services/auth.service";
-import { useAppSelector } from "@/store/hooks";
-import { tokenStorage } from "@/utils/token-storage";
+import { useCurrentUser } from "@/hooks/use-current-user";
+import { useLogout } from "@/hooks/use-logout";
 
 export function UserInfo() {
-  const router = useRouter();
-  const user = useAppSelector((state) => state.auth.user);
-  const [logout, { isLoading }] = useLogoutMutation();
-
-  const onLogout = async () => {
-    try {
-      await logout().unwrap();
-    } finally {
-      // Logout phía server lỗi thì vẫn xóa token ở client
-      tokenStorage.clear();
-      toast.success("Đã đăng xuất");
-      router.replace(routes.login);
-    }
-  };
+  const { user } = useCurrentUser();
+  const { logout, isLoggingOut } = useLogout();
 
   return (
-    <div className="flex flex-col gap-2">
-      <p>
-        Xin chào, <strong>{user?.name ?? user?.email}</strong>
+    <div className="flex flex-col gap-3 rounded-lg border border-outline-variant bg-surface-lowest p-6">
+      <p className="typo-title-md">
+        Xin chào, <span className="text-primary">{user?.name ?? user?.email}</span>
       </p>
-      <Button variant="outline" className="w-fit" onClick={onLogout} disabled={isLoading}>
+      <dl className="grid grid-cols-[8rem_1fr] gap-y-1 text-sm">
+        <dt className="text-on-surface-variant">Email</dt>
+        <dd>{user?.email}</dd>
+        <dt className="text-on-surface-variant">Số điện thoại</dt>
+        <dd className="tabular-nums">{user?.phone ?? "Chưa cập nhật"}</dd>
+      </dl>
+      <Button variant="outline" className="w-fit" onClick={logout} disabled={isLoggingOut}>
+        <LogOutIcon aria-hidden />
         Đăng xuất
       </Button>
     </div>

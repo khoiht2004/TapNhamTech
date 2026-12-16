@@ -17,6 +17,13 @@ const passwordSchema = z
 export const registerSchema = z.object({
   name: z.string({ error: "Tên là bắt buộc" }).trim().min(2, "Tên ít nhất 2 ký tự"),
   email: emailSchema,
+  // Số di động VN: 10 số, bắt đầu bằng 0 (cho phép nhập có dấu cách)
+  phone: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/\s+/g, ""))
+    .pipe(z.string().regex(/^0\d{9}$/, "Số điện thoại không hợp lệ"))
+    .optional(),
   password: passwordSchema,
 });
 
