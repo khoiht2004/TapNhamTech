@@ -15,7 +15,7 @@ export const authService = apiSlice.injectEndpoints({
     login: builder.mutation<LoginResponse, LoginBody>({
       query: (body) => ({ url: "/auth/login", method: "POST", body }),
       transformResponse: unwrapData<LoginResponse>,
-      invalidatesTags: ["User"],
+      // Không invalidate "User" ở đây: lúc này token mới chưa được lưu (xem use-login-form)
     }),
     verifyEmail: builder.mutation<string, { email: string; code: string }>({
       query: (body) => ({ url: "/auth/verify-email", method: "POST", body }),
@@ -33,8 +33,8 @@ export const authService = apiSlice.injectEndpoints({
       query: (body) => ({ url: "/auth/change-password", method: "POST", body }),
       transformResponse: unwrapData<string>,
     }),
-    logout: builder.mutation<null, void>({
-      query: () => ({ url: "/auth/logout", method: "POST" }),
+    logout: builder.mutation<null, { refreshToken: string }>({
+      query: (body) => ({ url: "/auth/logout", method: "POST", body }),
     }),
     getMe: builder.query<User, void>({
       query: () => "/auth/me",

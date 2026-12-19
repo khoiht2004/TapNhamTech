@@ -3,6 +3,8 @@ import { env } from "@/config/env";
 import type { ApiSuccess, TokenPair } from "@/types";
 import { tokenStorage } from "@/utils/token-storage";
 
+const TIMEOUT_MS = 15_000;
+
 /**
  * Axios instance dùng chung cho toàn app.
  * RTK Query gọi API qua instance này (services/base-query.ts),
@@ -11,7 +13,7 @@ import { tokenStorage } from "@/utils/token-storage";
 export const http = axios.create({
   baseURL: env.apiUrl,
   headers: { "Content-Type": "application/json" },
-  timeout: 15_000,
+  timeout: TIMEOUT_MS,
 });
 
 // ─── Request ────
@@ -35,19 +37,54 @@ const REFRESH_URL = "/auth/refresh-token";
  */
 let refreshPromise: Promise<string> | null = null;
 
-async function refreshAccessToken() {
+/**
+ * Khóa dùng chung giữa các tab. Refresh token chỉ dùng được 1 lần,
+ * nên 2 tab cùng refresh (hoặc refresh đè lên logout) sẽ làm hỏng phiên.
+ * Web Locks chỉ có trên HTTPS/localhost → không có thì chạy thẳng.
+ */
+export async function withTokenLock<T>(task: () => Promise<T>): Promise<T> {
+  return navigator.locks ? await navigator.locks.request("auth-token", task) : await task();
+}
+
+async function requestNewToken(staleToken: string | null) {
+  // Trong lúc chờ khóa, tab/request khác đã refresh xong → dùng luôn token đó
+  const currentToken = tokenStorage.getAccessToken();
+  if (currentToken && currentToken !== staleToken) return currentToken;
+
   const refreshToken = tokenStorage.getRefreshToken();
   if (!refreshToken) throw new Error("No refresh token");
 
   // Dùng axios gốc (không qua interceptor) để tránh vòng lặp 401 → refresh → 401
-  const { data } = await axios.post<ApiSuccess<TokenPair>>(`${env.apiUrl}${REFRESH_URL}`, {
-    refreshToken,
-  });
+  // → phải tự đặt timeout, nếu không server treo sẽ giữ khóa token mãi
+  const { data } = await axios.post<ApiSuccess<TokenPair>>(
+    `${env.apiUrl}${REFRESH_URL}`,
+    { refreshToken },
+    { timeout: TIMEOUT_MS },
+  );
   tokenStorage.save(data.data);
   return data.data.accessToken;
 }
 
-/** Được gọi khi refresh thất bại (store đăng ký callback, tránh import vòng) */
+/** Lấy access token mới thay cho staleToken. Chỉ xóa phiên khi server từ chối refresh token. */
+export function refreshAccessToken(staleToken: string | null) {
+  refreshPromise ??= withTokenLock(async () => {
+    try {
+      return await requestNewToken(staleToken);
+    } catch (error) {
+      // Mất mạng, server 5xx, 429... thì giữ token để thử lại, không đá user ra
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        tokenStorage.clear();
+        onSessionExpired?.();
+      }
+      throw error;
+    }
+  }).finally(() => {
+    refreshPromise = null;
+  });
+  return refreshPromise;
+}
+
+/** Được gọi khi refresh token bị từ chối (store đăng ký callback, tránh import vòng) */
 let onSessionExpired: (() => void) | null = null;
 export const setSessionExpiredHandler = (handler: () => void) => {
   onSessionExpired = handler;
@@ -68,17 +105,9 @@ http.interceptors.response.use(
     if (!shouldRefresh) return Promise.reject(error);
 
     original._retry = true;
-    try {
-      refreshPromise ??= refreshAccessToken().finally(() => {
-        refreshPromise = null;
-      });
-      const newToken = await refreshPromise;
-      original.headers.Authorization = `Bearer ${newToken}`;
-      return http(original);
-    } catch (refreshError) {
-      tokenStorage.clear();
-      onSessionExpired?.();
-      return Promise.reject(refreshError);
-    }
+    const staleToken = String(original.headers.Authorization ?? "").replace("Bearer ", "");
+    const newToken = await refreshAccessToken(staleToken);
+    original.headers.Authorization = `Bearer ${newToken}`;
+    return http(original);
   },
 );

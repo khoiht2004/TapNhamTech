@@ -2,6 +2,7 @@ import { Router } from "express";
 import {
   authRateLimiter,
   authRequired,
+  rejectRevokedToken,
   validate,
 } from "@src/middlewares/index.js";
 import * as controller from "./auth.controller.js";
@@ -23,7 +24,13 @@ router.post(
   validate(registerSchema),
   controller.register,
 );
-router.post("/login", authRateLimiter, validate(loginSchema), controller.login);
+router.post(
+  "/login",
+  authRateLimiter,
+  rejectRevokedToken,
+  validate(loginSchema),
+  controller.login,
+);
 router.post(
   "/refresh-token",
   validate(refreshTokenSchema),
@@ -41,10 +48,11 @@ router.post(
   validate(resendVerificationSchema),
   controller.resendVerification,
 );
+// Không dùng authRequired: access token hết hạn vẫn phải logout được
+router.post("/logout", validate(refreshTokenSchema), controller.logout);
 
 // PROTECTED
 router.get("/me", authRequired, controller.getMe);
-router.post("/logout", authRequired, controller.logout);
 router.post(
   "/change-password",
   authRequired,

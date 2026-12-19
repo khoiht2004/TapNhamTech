@@ -13,13 +13,16 @@ const cartSlice = createSlice({
   name: "cart",
   initialState,
   reducers: {
-    addItem: (state, action: PayloadAction<Omit<CartItem, "quantity">>) => {
-      const existing = state.items.find((i) => i.productId === action.payload.productId);
-      if (existing) existing.quantity += 1;
-      else state.items.push({ ...action.payload, quantity: 1 });
+    /** quantity mặc định 1; cùng lineId thì cộng dồn */
+    addItem: (state, action: PayloadAction<Omit<CartItem, "quantity"> & { quantity?: number }>) => {
+      const { quantity = 1, ...item } = action.payload;
+      const existing = state.items.find((i) => i.lineId === item.lineId);
+      if (existing) existing.quantity += quantity;
+      else state.items.push({ ...item, quantity });
     },
+    /** payload = lineId */
     removeItem: (state, action: PayloadAction<string>) => {
-      state.items = state.items.filter((i) => i.productId !== action.payload);
+      state.items = state.items.filter((i) => i.lineId !== action.payload);
     },
     setCartOpen: (state, action: PayloadAction<boolean>) => {
       state.isOpen = action.payload;

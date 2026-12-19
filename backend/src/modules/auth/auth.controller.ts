@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { HttpStatus, Messages } from "@src/constants/index.js";
-import { getAuth } from "@src/middlewares/auth/auth-required.js";
+import { getAuth, getBearerToken } from "@src/middlewares/auth/auth-required.js";
 import { toPublicUser } from "@src/types/auth.js";
 import { authService } from "./auth.service.js";
 import type {
@@ -56,9 +56,11 @@ export function getMe(req: Request, res: Response) {
   res.success(HttpStatus.OK, toPublicUser(getAuth(req).user));
 }
 
-export async function logout(req: Request, res: Response) {
-  const { user, accessToken, payload } = getAuth(req);
-  await authService.logout(user.id, accessToken, payload.exp);
+export async function logout(
+  req: Request<{}, {}, RefreshTokenDto>,
+  res: Response,
+) {
+  await authService.logout(req.body.refreshToken, getBearerToken(req));
   res.success(HttpStatus.OK, null);
 }
 

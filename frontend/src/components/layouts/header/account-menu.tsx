@@ -9,6 +9,7 @@ import {
   ShieldCheckIcon,
   TruckIcon,
   UserCogIcon,
+  UserIcon,
   WrenchIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -33,7 +34,7 @@ type MenuLink = { label: string; icon: LucideIcon; href?: string };
 
 /** href = undefined → trang chưa làm, hiện item disabled kèm nhãn "Sắp có" */
 const MENU_LINKS: MenuLink[] = [
-  { label: "Hồ sơ & Bảo mật", icon: UserCogIcon, href: routes.dashboard },
+  { label: "Hồ sơ & Bảo mật", icon: UserCogIcon, href: routes.profile },
   { label: "Đơn hàng của tôi", icon: TruckIcon },
   { label: "Sổ địa chỉ nhận hàng", icon: MapPinIcon },
   { label: "Tra cứu bảo hành", icon: WrenchIcon },
@@ -57,7 +58,8 @@ export function AccountMenu() {
   if (!user) {
     return (
       <Button className="h-10 gap-1.5 px-3" asChild>
-        <Link href={routes.login}>
+        <Link href={routes.login} aria-label="Đăng nhập">
+          <UserIcon className="size-5 sm:hidden" aria-hidden />
           <span className="hidden typo-label-lg sm:inline">Đăng nhập</span>
         </Link>
       </Button>

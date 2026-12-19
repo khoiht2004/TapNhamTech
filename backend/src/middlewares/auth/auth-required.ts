@@ -3,15 +3,30 @@ import { Messages } from "@src/constants/index.js";
 import { AppError } from "@src/errors/app-error.js";
 import { authService } from "@src/modules/auth/auth.service.js";
 
+export function getBearerToken(req: Request) {
+  const header = req.headers.authorization;
+  return header?.startsWith("Bearer ") ? header.slice(7).trim() : null;
+}
+
+/** Cho route public (login): không bắt buộc có token, nhưng token gửi kèm đã bị thu hồi thì chặn */
+export async function rejectRevokedToken(
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+) {
+  const accessToken = getBearerToken(req);
+  if (accessToken && (await authService.isTokenRevoked(accessToken))) {
+    throw AppError.unauthorized(Messages.TOKEN_REVOKED);
+  }
+  next();
+}
+
 export async function authRequired(
   req: Request,
   _res: Response,
   next: NextFunction,
 ) {
-  const header = req.headers.authorization;
-  const accessToken = header?.startsWith("Bearer ")
-    ? header.slice(7).trim()
-    : null;
+  const accessToken = getBearerToken(req);
   if (!accessToken) throw AppError.unauthorized(Messages.UNAUTHORIZED);
 
   // jwt.verify tự throw nếu sai chữ ký hoặc hết hạn → errorHandler xử lý

@@ -36,7 +36,7 @@ export function CartSheet() {
             </li>
           )}
           {items.map((item) => (
-            <li key={item.productId} className="flex items-center gap-3 border-b border-outline-variant pb-3">
+            <li key={item.lineId}className="flex items-center gap-3 border-b border-outline-variant pb-3">
               {item.thumbnailUrl && (
                 <Image
                   src={item.thumbnailUrl}
@@ -48,6 +48,9 @@ export function CartSheet() {
               )}
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="line-clamp-2 typo-title-sm text-on-surface">{item.name}</span>
+                {item.variantName && (
+                  <span className="line-clamp-1 text-xs text-on-surface-variant">{item.variantName}</span>
+                )}
                 <span className="text-sm text-primary tabular-nums">{formatPrice(item.unitPrice)}</span>
               </div>
               <span className="rounded-sm bg-surface-container px-2.5 py-1 typo-label-md tabular-nums">
@@ -57,7 +60,7 @@ export function CartSheet() {
                 variant="ghost"
                 size="icon-sm"
                 aria-label={`Xóa ${item.name} khỏi giỏ`}
-                onClick={() => remove(item.productId)}
+                onClick={() => remove(item.lineId)}
               >
                 <Trash2Icon />
               </Button>

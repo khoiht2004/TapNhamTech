@@ -38,7 +38,7 @@ export function HeroBanner() {
               alt={slide.title}
               fill
               placeholder="blur"
-              sizes="(min-width: 1024px) 600px, 100vw"
+              sizes="(min-width: 1600px) 750px, (min-width: 1024px) 600px, 100vw"
               className="object-cover"
             />
             <div

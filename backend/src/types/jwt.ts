@@ -4,4 +4,6 @@ export type AccessTokenPayload = {
   /** Unix timestamp (giây) */
   exp: number;
   iat?: number;
+  /** ID duy nhất của token */
+  jti?: string;
 };

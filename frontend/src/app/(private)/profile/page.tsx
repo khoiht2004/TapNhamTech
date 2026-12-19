@@ -4,7 +4,7 @@ import { UserInfo } from "./_components/user-info";
 
 export const metadata: Metadata = { title: "Tài khoản của tôi" };
 
-export default function DashboardPage() {
+export default function ProfilePage() {
   return (
     <section className="flex flex-col gap-4">
       <PageBreadcrumb items={[{ label: "Tài khoản của tôi" }]} />

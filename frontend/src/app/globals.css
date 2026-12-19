@@ -118,6 +118,10 @@
   --radius-xl: 1rem;
   --radius-2xl: 1.25rem;
 
+  /* Màn lớn hơn ~15 inch. CSS không đo được inch: laptop 15.6" FHD scale 125% = 1536px,
+     màn rời thường từ 1680px → lấy mốc 1600px để tách 2 nhóm. Dùng: 3xl:... */
+  --breakpoint-3xl: 100rem;
+
   /* Chuyển động */
   --ease-surface: cubic-bezier(0.2, 0, 0, 1);
   --animate-marquee: marquee-scroll 28s linear 1.5s infinite;
@@ -207,10 +211,13 @@
   letter-spacing: 0.2px;
 }
 
-/* Khung nội dung chung: 1200px, lề 24px trên mobile */
+/* Khung nội dung chung (gồm lề 24px mỗi bên): tối đa 1248px, màn từ 1600px là 1536px */
 @utility container-page {
   width: 100%;
   max-width: 1248px;
+  @variant 3xl {
+    max-width: 1536px;
+  }
   margin-inline: auto;
   padding-inline: 1.5rem;
 }

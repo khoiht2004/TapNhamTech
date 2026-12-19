@@ -1,0 +1,102 @@
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { routes } from "@/config/routes";
+import { useCart } from "@/hooks/use-cart";
+import { useGetProductQuery } from "@/services/catalog.service";
+import { getErrorMessage } from "@/services/base-query";
+import { useAppDispatch } from "@/store/hooks";
+import { setCheckoutItems } from "@/store/slices/checkout.slice";
+import type { ProductDetail, ProductVariant } from "@/types";
+import { toCartItem } from "@/utils/cart-item";
+
+const MAX_QUANTITY_PER_ORDER = 10;
+
+/**
+ * Chọn phiên bản theo từng nhóm thuộc tính.
+ * Đổi 1 giá trị → ưu tiên variant khớp mọi lựa chọn còn lại; không có thì lấy variant
+ * đầu tiên có giá trị đó (ưu tiên còn hàng) để người dùng không bao giờ bị "kẹt".
+ */
+function findVariant(product: ProductDetail, wanted: Record<string, string>, changedCode: string) {
+  const matches = (v: ProductVariant, keys: string[]) =>
+    keys.every((k) => v.options[k] === wanted[k]);
+  const allKeys = Object.keys(wanted);
+  const byStock = (list: ProductVariant[]) =>
+    [...list].sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0));
+  return (
+    byStock(product.variants.filter((v) => matches(v, allKeys)))[0] ??
+    byStock(product.variants.filter((v) => matches(v, [changedCode])))[0]
+  );
+}
+
+export function useProductDetail(slug: string) {
+  const { data: product, isLoading, isError, error, refetch } = useGetProductQuery(slug);
+  const { addVariant } = useCart();
+  const dispatch = useAppDispatch();
+  const router = useRouter();
+
+  // Lưu id variant người dùng chọn; null = dùng variant mặc định từ API
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const [quantity, setQuantity] = useState(1);
+
+  const variant = useMemo(() => {
+    if (!product) return undefined;
+    const id = pickedId ?? product.defaultVariantId;
+    return product.variants.find((v) => v.id === id) ?? product.variants[0];
+  }, [product, pickedId]);
+
+  const maxQuantity = Math.min(variant?.stock ?? 0, MAX_QUANTITY_PER_ORDER);
+
+  /** Giá trị nào của nhóm `code` còn ghép được với các lựa chọn hiện tại (để làm mờ lựa chọn không có) */
+  const isOptionAvailable = (code: string, slugValue: string) => {
+    if (!product || !variant) return false;
+    return product.variants.some(
+      (v) =>
+        v.options[code] === slugValue &&
+        Object.entries(variant.options).every(([k, val]) => k === code || v.options[k] === val),
+    );
+  };
+
+  const selectOption = (code: string, slugValue: string) => {
+    if (!product || !variant) return;
+    const next = findVariant(product, { ...variant.options, [code]: slugValue }, code);
+    if (!next) return;
+    setPickedId(next.id);
+    // Giữ số lượng trong giới hạn tồn kho của phiên bản mới
+    setQuantity((q) => Math.max(1, Math.min(q, next.stock, MAX_QUANTITY_PER_ORDER)));
+  };
+
+  const changeQuantity = (value: number) =>
+    setQuantity(Math.max(1, Math.min(value, Math.max(maxQuantity, 1))));
+
+  const addToCart = () => {
+    if (product && variant && variant.stock > 0) addVariant(product, variant, quantity);
+  };
+
+  const buyNow = () => {
+    if (!product || !variant || variant.stock <= 0) return;
+    dispatch(setCheckoutItems([toCartItem(product, variant, quantity)]));
+    router.push(routes.checkout);
+  };
+
+  return {
+    product,
+    variant,
+    quantity,
+    maxQuantity,
+    isLoading,
+    isError,
+    errorMessage: isError ? getErrorMessage(error, "Không tải được sản phẩm") : null,
+    isNotFound:
+      isError &&
+      typeof error === "object" &&
+      error !== null &&
+      "status" in error &&
+      error.status === 404,
+    retry: refetch,
+    isOptionAvailable,
+    selectOption,
+    changeQuantity,
+    addToCart,
+    buyNow,
+  };
+}

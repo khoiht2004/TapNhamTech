@@ -16,7 +16,7 @@ export function PromoBanners() {
             alt=""
             fill
             placeholder="blur"
-            sizes="(min-width: 1024px) 300px, 50vw"
+            sizes="(min-width: 1600px) 370px, (min-width: 1024px) 300px, 50vw"
             className="object-cover transition-transform duration-220 ease-surface group-hover:scale-105"
           />
           <div

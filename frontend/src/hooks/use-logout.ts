@@ -1,6 +1,7 @@
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { routes } from "@/config/routes";
+import { withTokenLock } from "@/lib/http";
 import { useLogoutMutation } from "@/services/auth.service";
 import { loggedOut } from "@/store/slices/auth.slice";
 import { useAppDispatch } from "@/store/hooks";
@@ -12,16 +13,20 @@ export function useLogout() {
   const [logoutRequest, { isLoading }] = useLogoutMutation();
 
   const logout = async () => {
-    try {
-      await logoutRequest().unwrap();
-    } catch {
-      // Server lỗi vẫn đăng xuất phía client
-    } finally {
-      tokenStorage.clear();
-      dispatch(loggedOut());
-      toast.success("Đã đăng xuất");
-      router.replace(routes.home);
-    }
+    // Giữ khóa để không có lượt refresh nào chen vào và lưu lại token sau khi đăng xuất
+    await withTokenLock(async () => {
+      try {
+        const refreshToken = tokenStorage.getRefreshToken();
+        if (refreshToken) await logoutRequest({ refreshToken }).unwrap();
+      } catch {
+        // Server lỗi vẫn đăng xuất phía client
+      } finally {
+        tokenStorage.clear();
+      }
+    });
+    dispatch(loggedOut());
+    toast.success("Đã đăng xuất");
+    router.replace(routes.home);
   };
 
   return { logout, isLoggingOut: isLoading };

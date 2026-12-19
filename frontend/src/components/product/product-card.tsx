@@ -32,7 +32,7 @@ export function ProductCard({ product, buttonStyle = "soft", priority = false }:
               alt={product.name}
               fill
               priority={priority}
-              sizes="(min-width: 1024px) 240px, (min-width: 640px) 33vw, 50vw"
+              sizes="(min-width: 1600px) 330px, (min-width: 1024px) 240px, (min-width: 640px) 33vw, 50vw"
               className="object-contain p-2 transition-transform duration-200 ease-surface group-hover:scale-105"
             />
           )}

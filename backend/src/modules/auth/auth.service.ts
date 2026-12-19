@@ -33,6 +33,14 @@ class AuthService {
     return jwt.verify(token, env.AUTH_JWT_SECRET) as AccessTokenPayload;
   }
 
+  private tryVerifyAccessToken(token: string) {
+    try {
+      return this.verifyAccessToken(token);
+    } catch {
+      return null;
+    }
+  }
+
   async isTokenRevoked(token: string) {
     const count = await prisma.revokedToken.count({ where: { token } });
     return count > 0;
@@ -43,8 +51,10 @@ class AuthService {
     publicId: string;
   }): Promise<TokenPair> {
     const expiredAt = Math.floor(Date.now() / 1000) + ACCESS_TOKEN_TTL_SECONDS;
+    // jti: mỗi token là duy nhất. Thiếu nó, login → logout → login trong cùng 1 giây
+    // sẽ sinh lại đúng token vừa bị thu hồi
     const accessToken = jwt.sign(
-      { sub: user.publicId, exp: expiredAt },
+      { sub: user.publicId, exp: expiredAt, jti: generateKey(16) },
       env.AUTH_JWT_SECRET,
     );
 
@@ -162,9 +172,27 @@ class AuthService {
     return this.issueTokens(user);
   }
 
-  async logout(userId: number, accessToken: string, exp: number) {
+  /**
+   * Xóa refresh token + thu hồi access token.
+   * Access token hết hạn/không hợp lệ thì bỏ qua: vẫn phải logout được phiên đó.
+   */
+  async logout(refreshToken: string, accessToken: string | null) {
+    await prisma.refreshToken.deleteMany({ where: { token: refreshToken } });
+
+    const payload = accessToken ? this.tryVerifyAccessToken(accessToken) : null;
+    if (!accessToken || !payload) return;
+    if (await this.isTokenRevoked(accessToken)) return;
+
+    const user = await prisma.user.findUnique({
+      where: { publicId: payload.sub },
+      select: { id: true },
+    });
     await prisma.revokedToken.create({
-      data: { token: accessToken, expiresAt: new Date(exp * 1000), userId },
+      data: {
+        token: accessToken,
+        expiresAt: new Date(payload.exp * 1000),
+        userId: user?.id ?? null,
+      },
     });
   }
 

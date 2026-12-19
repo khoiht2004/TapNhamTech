@@ -1,14 +1,21 @@
 import { Prisma } from "@generated/prisma/client.js";
+import { Messages } from "@src/constants/messages.js";
 import { AppError } from "@src/errors/app-error.js";
 import { prisma } from "@src/lib/prisma.js";
 import type {
   BrandItem,
+  CategoryDetail,
   CategoryNode,
   HomeData,
   ListProductsQuery,
+  ListReviewsQuery,
   Paginated,
   ProductCard,
+  ProductDetail,
+  ProductOption,
   ProductSort,
+  ReviewItem,
+  SimilarProductsQuery,
 } from "./catalog.types.js";
 
 /** Thông số ưu tiên hiển thị trên thẻ sản phẩm (theo thứ tự) */
@@ -22,6 +29,7 @@ const HIGHLIGHT_LABELS = [
 
 const SORT_SQL: Record<ProductSort, Prisma.Sql> = {
   newest: Prisma.sql`p.created_at DESC`,
+  popular: Prisma.sql`sold DESC, p.created_at DESC`,
   price_asc: Prisma.sql`final_price ASC`,
   price_desc: Prisma.sql`final_price DESC`,
   discount: Prisma.sql`discount DESC, p.created_at DESC`,
@@ -41,6 +49,13 @@ function pickHighlights(specs: unknown): string[] {
     if (out.length === 3) break;
   }
   return out;
+}
+
+/** "Nguyễn Văn An" → "Nguyễn V. A." — không lộ họ tên đầy đủ của người mua */
+function maskName(fullName: string | null | undefined): string {
+  const words = fullName?.trim().split(/\s+/).filter(Boolean) ?? [];
+  if (words.length === 0) return "Khách hàng TNH";
+  return [words[0], ...words.slice(1).map((w) => `${w.charAt(0).toUpperCase()}.`)].join(" ");
 }
 
 class CatalogService {
@@ -101,8 +116,36 @@ class CatalogService {
       where: { slug },
       select: { id: true, children: { select: { id: true } } },
     });
-    if (!category) throw AppError.notFound("Không tìm thấy danh mục");
+    if (!category) throw AppError.notFound(Messages.CATEGORY_NOT_FOUND);
     return [category.id, ...category.children.map((c) => c.id)];
+  }
+
+  /** Điều kiện WHERE dùng chung cho danh sách sản phẩm (trừ giá/tồn kho, vốn tính sau GROUP BY) */
+  private buildProductWhere(query: ListProductsQuery, categoryIds: number[] | null) {
+    const conds: Prisma.Sql[] = [Prisma.sql`p.status = 'ACTIVE'`];
+    if (categoryIds) conds.push(Prisma.sql`p.category_id IN (${Prisma.join(categoryIds)})`);
+    if (query.brand?.length) {
+      conds.push(Prisma.sql`p.brand_id IN (SELECT id FROM brands WHERE slug IN (${Prisma.join(query.brand)}))`);
+    }
+    if (query.series?.length) {
+      conds.push(
+        Prisma.sql`p.series_id IN (SELECT id FROM product_series WHERE slug IN (${Prisma.join(query.series)}))`,
+      );
+    }
+    // Cùng tiêu chí → OR (IN), khác tiêu chí → AND (mỗi tiêu chí 1 EXISTS)
+    const byCode = new Map<string, string[]>();
+    for (const pair of query.attrs ?? []) {
+      const [code, slug] = pair.split(":") as [string, string];
+      byCode.set(code, [...(byCode.get(code) ?? []), slug]);
+    }
+    for (const [code, slugs] of byCode) {
+      conds.push(Prisma.sql`EXISTS (
+        SELECT 1 FROM product_attribute_values pav
+        JOIN attribute_values av ON av.id = pav.attribute_value_id
+        JOIN attributes a ON a.id = av.attribute_id
+        WHERE pav.product_id = p.id AND a.code = ${code} AND av.slug IN (${Prisma.join(slugs)}))`);
+    }
+    return Prisma.join(conds, " AND ");
   }
 
   // ─── Sản phẩm ─────────────────────────────────────────────────────────────
@@ -112,29 +155,46 @@ class CatalogService {
    * sau đó lấy chi tiết thẻ sản phẩm bằng Prisma theo danh sách id.
    */
   async listProducts(query: ListProductsQuery): Promise<Paginated<ProductCard>> {
-    const { page, limit, sort, onSale } = query;
+    const { page, limit, sort, onSale, inStock, minPrice, maxPrice } = query;
     const categoryIds = query.category ? await this.resolveCategoryIds(query.category) : null;
+    const where = this.buildProductWhere(query, categoryIds);
 
-    const where = Prisma.sql`p.status = 'ACTIVE'${
-      categoryIds ? Prisma.sql` AND p.category_id IN (${Prisma.join(categoryIds)})` : Prisma.empty
-    }`;
-    const having = onSale
-      ? Prisma.sql`HAVING MAX(v.stock > 0 AND v.sale_price IS NOT NULL AND v.sale_price < v.price) = 1`
-      : Prisma.empty;
+    const havingConds: Prisma.Sql[] = [];
+    if (onSale) havingConds.push(Prisma.sql`MAX(v.stock > 0 AND v.sale_price IS NOT NULL AND v.sale_price < v.price) = 1`);
+    if (inStock) havingConds.push(Prisma.sql`MAX(v.stock > 0) = 1`);
+    if (minPrice !== undefined) havingConds.push(Prisma.sql`MIN(COALESCE(v.sale_price, v.price)) >= ${minPrice}`);
+    if (maxPrice !== undefined) havingConds.push(Prisma.sql`MIN(COALESCE(v.sale_price, v.price)) <= ${maxPrice}`);
+    const having = havingConds.length ? Prisma.sql`HAVING ${Prisma.join(havingConds, " AND ")}` : Prisma.empty;
+
+    // "Phổ biến" = tổng số lượng đã giao thành công; chỉ join khi cần để không làm chậm các kiểu sắp xếp khác
+    const soldJoin =
+      sort === "popular"
+        ? Prisma.sql`LEFT JOIN (
+            SELECT v2.product_id, SUM(oi.quantity) AS sold
+            FROM order_items oi
+            JOIN orders o ON o.id = oi.order_id AND o.status = 'DELIVERED'
+            JOIN product_variants v2 ON v2.id = oi.variant_id
+            GROUP BY v2.product_id
+          ) s ON s.product_id = p.id`
+        : Prisma.empty;
+    const soldCol = sort === "popular" ? Prisma.sql`COALESCE(MAX(s.sold), 0)` : Prisma.sql`0`;
 
     const base = Prisma.sql`
       SELECT p.id,
              MIN(COALESCE(v.sale_price, v.price)) AS final_price,
              MAX(CASE WHEN v.stock > 0 THEN (v.price - COALESCE(v.sale_price, v.price)) / v.price ELSE 0 END) AS discount,
+             ${soldCol} AS sold,
              p.created_at
       FROM products p
       JOIN product_variants v ON v.product_id = p.id AND v.is_active = 1
+      ${soldJoin}
       WHERE ${where}
       GROUP BY p.id, p.created_at
       ${having}`;
 
     const [rows, totalRows] = await Promise.all([
-      prisma.$queryRaw<{ id: bigint | number }[]>`${base} ORDER BY ${SORT_SQL[sort]} LIMIT ${limit} OFFSET ${(page - 1) * limit}`,
+      // p.id làm khóa phụ: giá trùng nhau vẫn phân trang ổn định, không lặp/mất sản phẩm giữa các trang
+      prisma.$queryRaw<{ id: bigint | number }[]>`${base} ORDER BY ${SORT_SQL[sort]}, p.id DESC LIMIT ${limit} OFFSET ${(page - 1) * limit}`,
       prisma.$queryRaw<{ total: bigint }[]>`SELECT COUNT(*) AS total FROM (${base}) t`,
     ]);
 
@@ -207,6 +267,324 @@ class CatalogService {
         rating: { average: Number((rating?._avg.rating ?? 0).toFixed(1)), count: rating?._count ?? 0 },
       }];
     });
+  }
+
+  // ─── Chi tiết sản phẩm ────────────────────────────────────────────────────
+
+  async getProductDetail(slug: string): Promise<ProductDetail> {
+    const p = await prisma.product.findFirst({
+      where: { slug, status: "ACTIVE" },
+      select: {
+        id: true,
+        publicId: true,
+        name: true,
+        slug: true,
+        shortDescription: true,
+        description: true,
+        specs: true,
+        thumbnailUrl: true,
+        brand: { select: { name: true, slug: true } },
+        series: { select: { name: true, slug: true } },
+        category: {
+          select: { name: true, slug: true, parent: { select: { name: true, slug: true } } },
+        },
+        images: { orderBy: { sortOrder: "asc" }, select: { publicId: true, url: true, alt: true } },
+        variants: {
+          where: { isActive: true },
+          orderBy: { sortOrder: "asc" },
+          select: {
+            publicId: true,
+            sku: true,
+            name: true,
+            price: true,
+            salePrice: true,
+            stock: true,
+            attributeValues: {
+              select: {
+                attributeValue: {
+                  select: {
+                    slug: true,
+                    value: true,
+                    colorHex: true,
+                    sortOrder: true,
+                    attribute: { select: { code: true, name: true, displayType: true, sortOrder: true } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!p || p.variants.length === 0) throw AppError.notFound(Messages.PRODUCT_NOT_FOUND);
+
+    const [ratingGroups, sold] = await Promise.all([
+      prisma.review.groupBy({ by: ["rating"], where: { productId: p.id, isHidden: false }, _count: true }),
+      prisma.orderItem.aggregate({
+        where: { variant: { productId: p.id }, order: { status: "DELIVERED" } },
+        _sum: { quantity: true },
+      }),
+    ]);
+
+    // Gom giá trị thuộc tính của mọi variant thành nhóm lựa chọn (Bộ nhớ, Màu sắc...)
+    const optionMap = new Map<string, ProductOption & { order: number; seen: Map<string, number> }>();
+    const variants = p.variants.map((v) => {
+      const options: Record<string, string> = {};
+      for (const { attributeValue: av } of v.attributeValues) {
+        const { attribute: a } = av;
+        options[a.code] = av.slug;
+        let group = optionMap.get(a.code);
+        if (!group) {
+          group = { code: a.code, name: a.name, displayType: a.displayType, values: [], order: a.sortOrder, seen: new Map() };
+          optionMap.set(a.code, group);
+        }
+        if (!group.seen.has(av.slug)) {
+          group.seen.set(av.slug, av.sortOrder);
+          group.values.push({ slug: av.slug, value: av.value, colorHex: av.colorHex });
+        }
+      }
+      const price = Number(v.price);
+      const salePrice = v.salePrice !== null && Number(v.salePrice) < price ? Number(v.salePrice) : null;
+      return { id: v.publicId, sku: v.sku, name: v.name, price, salePrice, stock: v.stock, options };
+    });
+    const options = [...optionMap.values()]
+      .sort((a, b) => a.order - b.order)
+      .map(({ order: _o, seen, ...group }) => ({
+        ...group,
+        values: group.values.sort((a, b) => seen.get(a.slug)! - seen.get(b.slug)!),
+      }));
+
+    const inStock = variants.filter((v) => v.stock > 0);
+    const defaultVariant = [...(inStock.length ? inStock : variants)].sort(
+      (a, b) => Number(b.salePrice !== null) - Number(a.salePrice !== null) || (a.salePrice ?? a.price) - (b.salePrice ?? b.price),
+    )[0]!;
+
+    const distribution = [5, 4, 3, 2, 1].map((star) => ratingGroups.find((g) => g.rating === star)?._count ?? 0);
+    const ratingCount = distribution.reduce((a, b) => a + b, 0);
+    const ratingSum = distribution.reduce((sum, n, i) => sum + n * (5 - i), 0);
+
+    const images = p.images.map((img) => ({ id: img.publicId, url: img.url, alt: img.alt }));
+    if (images.length === 0 && p.thumbnailUrl) images.push({ id: p.publicId, url: p.thumbnailUrl, alt: p.name });
+
+    return {
+      id: p.publicId,
+      name: p.name,
+      slug: p.slug,
+      shortDescription: p.shortDescription,
+      description: p.description,
+      specs: Array.isArray(p.specs) ? (p.specs as { label: string; value: string }[]) : [],
+      images,
+      brand: p.brand,
+      series: p.series,
+      categoryPath: [
+        ...(p.category.parent ? [p.category.parent] : []),
+        { name: p.category.name, slug: p.category.slug },
+      ],
+      options,
+      variants,
+      defaultVariantId: defaultVariant.id,
+      rating: {
+        average: ratingCount ? Number((ratingSum / ratingCount).toFixed(1)) : 0,
+        count: ratingCount,
+        distribution,
+      },
+      soldCount: sold._sum.quantity ?? 0,
+    };
+  }
+
+  /**
+   * Sản phẩm tương tự: cùng nhóm danh mục (danh mục cha + các con), xếp hạng theo
+   * còn hàng → cùng danh mục → cùng dòng → cùng hãng → giá gần nhất.
+   */
+  async getSimilarProducts(slug: string, { limit }: SimilarProductsQuery): Promise<ProductCard[]> {
+    const p = await prisma.product.findFirst({
+      where: { slug, status: "ACTIVE" },
+      select: {
+        id: true,
+        categoryId: true,
+        brandId: true,
+        seriesId: true,
+        category: { select: { parentId: true } },
+        variants: { where: { isActive: true }, select: { price: true, salePrice: true } },
+      },
+    });
+    if (!p) throw AppError.notFound(Messages.PRODUCT_NOT_FOUND);
+
+    const poolRoot = p.category.parentId ?? p.categoryId;
+    const pool = await prisma.category.findMany({
+      where: { OR: [{ id: poolRoot }, { parentId: poolRoot }] },
+      select: { id: true },
+    });
+    const refPrice = Math.min(...p.variants.map((v) => Number(v.salePrice ?? v.price)));
+
+    const rows = await prisma.$queryRaw<{ id: bigint | number }[]>`
+      SELECT p.id
+      FROM products p
+      JOIN product_variants v ON v.product_id = p.id AND v.is_active = 1
+      WHERE p.status = 'ACTIVE' AND p.id <> ${p.id}
+        AND p.category_id IN (${Prisma.join(pool.map((c) => c.id))})
+      GROUP BY p.id, p.category_id, p.series_id, p.brand_id
+      ORDER BY MAX(v.stock > 0) DESC,
+               (p.category_id = ${p.categoryId}) DESC,
+               (p.series_id = ${p.seriesId ?? 0}) DESC,
+               (p.brand_id = ${p.brandId ?? 0}) DESC,
+               ABS(MIN(COALESCE(v.sale_price, v.price)) - ${Number.isFinite(refPrice) ? refPrice : 0}) ASC,
+               p.id DESC
+      LIMIT ${limit}`;
+
+    return this.getCards(rows.map((r) => Number(r.id)));
+  }
+
+  async listReviews(slug: string, { page, limit }: ListReviewsQuery): Promise<Paginated<ReviewItem>> {
+    const product = await prisma.product.findFirst({ where: { slug, status: "ACTIVE" }, select: { id: true } });
+    if (!product) throw AppError.notFound(Messages.PRODUCT_NOT_FOUND);
+
+    const where = { productId: product.id, isHidden: false };
+    const [reviews, total] = await Promise.all([
+      prisma.review.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        skip: (page - 1) * limit,
+        take: limit,
+        select: {
+          publicId: true,
+          rating: true,
+          content: true,
+          createdAt: true,
+          user: { select: { profile: { select: { fullName: true } } } },
+          orderItem: { select: { variantName: true } },
+        },
+      }),
+      prisma.review.count({ where }),
+    ]);
+
+    return {
+      items: reviews.map((r) => ({
+        id: r.publicId,
+        rating: r.rating,
+        content: r.content,
+        createdAt: r.createdAt.toISOString(),
+        author: maskName(r.user.profile?.fullName),
+        variantName: r.orderItem.variantName,
+      })),
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    };
+  }
+
+  // ─── Trang danh mục ───────────────────────────────────────────────────────
+
+  async getCategoryDetail(slug: string): Promise<CategoryDetail> {
+    const category = await prisma.category.findFirst({
+      where: { slug, isActive: true },
+      select: {
+        id: true,
+        publicId: true,
+        name: true,
+        slug: true,
+        description: true,
+        imageUrl: true,
+        parent: { select: { name: true, slug: true } },
+        children: {
+          where: { isActive: true },
+          orderBy: { sortOrder: "asc" },
+          select: { id: true, name: true, slug: true, imageUrl: true },
+        },
+      },
+    });
+    if (!category) throw AppError.notFound(Messages.CATEGORY_NOT_FOUND);
+
+    const ids = [category.id, ...category.children.map((c) => c.id)];
+    // Khớp điều kiện của listProducts (phải có ít nhất 1 variant đang bán) để số đếm ở bộ lọc = số kết quả thật
+    const activeInScope = {
+      status: "ACTIVE" as const,
+      categoryId: { in: ids },
+      variants: { some: { isActive: true } },
+    };
+
+    const [perCategory, brandGroups, seriesGroups, attrRows, priceRows] = await Promise.all([
+      prisma.product.groupBy({ by: ["categoryId"], where: activeInScope, _count: true }),
+      prisma.product.groupBy({ by: ["brandId"], where: { ...activeInScope, brandId: { not: null } }, _count: true }),
+      prisma.product.groupBy({ by: ["seriesId"], where: { ...activeInScope, seriesId: { not: null } }, _count: true }),
+      prisma.$queryRaw<{ code: string; name: string; slug: string; value: string; cnt: bigint | number }[]>`
+        SELECT a.code, a.name, av.slug, av.value, COUNT(DISTINCT p.id) AS cnt
+        FROM product_attribute_values pav
+        JOIN products p ON p.id = pav.product_id
+        JOIN attribute_values av ON av.id = pav.attribute_value_id
+        JOIN attributes a ON a.id = av.attribute_id
+        JOIN (
+          SELECT attribute_id, MIN(sort_order) AS sort_order
+          FROM category_attributes
+          WHERE category_id IN (${Prisma.join(ids)}) AND is_filterable = 1
+          GROUP BY attribute_id
+        ) ca ON ca.attribute_id = a.id
+        WHERE p.status = 'ACTIVE' AND p.category_id IN (${Prisma.join(ids)})
+        GROUP BY a.id, a.code, a.name, ca.sort_order, av.id, av.slug, av.value, av.sort_order
+        ORDER BY ca.sort_order, av.sort_order`,
+      prisma.$queryRaw<{ min: unknown; max: unknown }[]>`
+        SELECT MIN(fp) AS min, MAX(fp) AS max FROM (
+          SELECT MIN(COALESCE(v.sale_price, v.price)) AS fp
+          FROM products p
+          JOIN product_variants v ON v.product_id = p.id AND v.is_active = 1
+          WHERE p.status = 'ACTIVE' AND p.category_id IN (${Prisma.join(ids)})
+          GROUP BY p.id
+        ) t`,
+    ]);
+
+    const brandIds = brandGroups.map((b) => b.brandId!);
+    const seriesIds = seriesGroups.map((s) => s.seriesId!);
+    const [brands, series, seriesThumbs] = await Promise.all([
+      prisma.brand.findMany({ where: { id: { in: brandIds }, isActive: true }, select: { id: true, name: true, slug: true } }),
+      prisma.productSeries.findMany({
+        where: { id: { in: seriesIds }, isActive: true },
+        orderBy: { sortOrder: "asc" },
+        select: { id: true, name: true, slug: true },
+      }),
+      // Ảnh đại diện của dòng = thumbnail sản phẩm mới nhất trong dòng
+      prisma.product.findMany({
+        where: { ...activeInScope, seriesId: { in: seriesIds }, thumbnailUrl: { not: null } },
+        orderBy: { createdAt: "desc" },
+        distinct: ["seriesId"],
+        select: { seriesId: true, thumbnailUrl: true },
+      }),
+    ]);
+
+    const countByCategory = new Map(perCategory.map((c) => [c.categoryId, c._count]));
+    const brandCount = new Map(brandGroups.map((b) => [b.brandId!, b._count]));
+    const seriesCount = new Map(seriesGroups.map((s) => [s.seriesId!, s._count]));
+    const seriesThumb = new Map(seriesThumbs.map((s) => [s.seriesId!, s.thumbnailUrl]));
+
+    const attributes = new Map<string, CategoryDetail["filters"]["attributes"][number]>();
+    for (const row of attrRows) {
+      const group = attributes.get(row.code) ?? { code: row.code, name: row.name, values: [] };
+      group.values.push({ name: row.value, slug: row.slug, count: Number(row.cnt) });
+      attributes.set(row.code, group);
+    }
+
+    return {
+      id: category.publicId,
+      name: category.name,
+      slug: category.slug,
+      description: category.description,
+      imageUrl: category.imageUrl,
+      productCount: [...countByCategory.values()].reduce((a, b) => a + b, 0),
+      path: [...(category.parent ? [category.parent] : []), { name: category.name, slug: category.slug }],
+      children: category.children
+        .map((c) => ({ name: c.name, slug: c.slug, imageUrl: c.imageUrl, productCount: countByCategory.get(c.id) ?? 0 }))
+        .filter((c) => c.productCount > 0),
+      filters: {
+        brands: brands
+          .map((b) => ({ name: b.name, slug: b.slug, count: brandCount.get(b.id) ?? 0 }))
+          .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "vi")),
+        series: series.map((s) => ({
+          name: s.name,
+          slug: s.slug,
+          count: seriesCount.get(s.id) ?? 0,
+          imageUrl: seriesThumb.get(s.id) ?? null,
+        })),
+        attributes: [...attributes.values()],
+        priceRange: { min: Number(priceRows[0]?.min ?? 0), max: Number(priceRows[0]?.max ?? 0) },
+      },
+    };
   }
 
   // ─── Trang chủ ────────────────────────────────────────────────────────────

@@ -13,7 +13,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <TooltipProvider>
         <AuthInitializer />
         {children}
-        <Toaster richColors position="top-right" theme="light" />
+        <Toaster richColors position="top-right" theme="light" duration={1000} /> {/* 1s */}
       </TooltipProvider>
     </StoreProvider>
   );

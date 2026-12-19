@@ -1,7 +1,97 @@
 import type { z } from "zod";
-import type { listProductsQuerySchema, PRODUCT_SORTS } from "./catalog.schema.js";
+import type {
+  listProductsQuerySchema,
+  listReviewsQuerySchema,
+  PRODUCT_SORTS,
+  similarProductsQuerySchema,
+} from "./catalog.schema.js";
 
-export type ListProductsQuery = z.infer<typeof listProductsQuerySchema>;
+/** = z.infer của schema; các field lọc là optional để service tự gọi nội bộ (trang chủ) */
+export type ListProductsQuery = Partial<
+  Omit<z.infer<typeof listProductsQuerySchema>, "sort" | "page" | "limit">
+> &
+  Pick<z.infer<typeof listProductsQuerySchema>, "sort" | "page" | "limit">;
+export type SimilarProductsQuery = z.infer<typeof similarProductsQuerySchema>;
+export type ListReviewsQuery = z.infer<typeof listReviewsQuerySchema>;
+
+type NameSlug = { name: string; slug: string };
+
+export type ProductOption = {
+  code: string;
+  name: string;
+  displayType: "SELECT" | "COLOR";
+  values: { slug: string; value: string; colorHex: string | null }[];
+};
+
+export type ProductVariantItem = {
+  id: string;
+  sku: string;
+  name: string;
+  price: number;
+  /** null = không giảm */
+  salePrice: number | null;
+  stock: number;
+  /** code thuộc tính → slug giá trị, vd { storage: "256gb", color: "den" } */
+  options: Record<string, string>;
+};
+
+export type ProductDetail = {
+  id: string;
+  name: string;
+  slug: string;
+  shortDescription: string | null;
+  /** HTML do admin nhập */
+  description: string | null;
+  specs: { label: string; value: string }[];
+  images: { id: string; url: string; alt: string | null }[];
+  brand: NameSlug | null;
+  series: NameSlug | null;
+  /** Từ danh mục gốc → danh mục của sản phẩm */
+  categoryPath: NameSlug[];
+  options: ProductOption[];
+  variants: ProductVariantItem[];
+  /** Variant gợi ý chọn sẵn: còn hàng, ưu tiên đang giảm rồi rẻ nhất */
+  defaultVariantId: string;
+  rating: {
+    average: number;
+    count: number;
+    /** Số đánh giá theo sao: index 0 = 5 sao … index 4 = 1 sao */
+    distribution: number[];
+  };
+  /** Tổng số lượng đã bán (đơn đã giao) */
+  soldCount: number;
+};
+
+export type ReviewItem = {
+  id: string;
+  rating: number;
+  content: string | null;
+  createdAt: string;
+  /** Tên đã che bớt: "Nguyễn V. A." */
+  author: string;
+  variantName: string;
+};
+
+export type FilterOption = { name: string; slug: string; count: number };
+
+export type CategoryDetail = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  imageUrl: string | null;
+  productCount: number;
+  /** Từ danh mục gốc → danh mục hiện tại */
+  path: NameSlug[];
+  children: (NameSlug & { imageUrl: string | null; productCount: number })[];
+  filters: {
+    brands: FilterOption[];
+    /** Dòng sản phẩm kèm ảnh đại diện (thumbnail sản phẩm mới nhất của dòng) */
+    series: (FilterOption & { imageUrl: string | null })[];
+    attributes: { code: string; name: string; values: FilterOption[] }[];
+    priceRange: { min: number; max: number };
+  };
+};
 export type ProductSort = (typeof PRODUCT_SORTS)[number];
 
 /** Sản phẩm dạng thẻ (dùng cho trang chủ, danh sách) */

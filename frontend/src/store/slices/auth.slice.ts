@@ -25,12 +25,13 @@ const authSlice = createSlice({
       state.user = null;
       state.isChecked = true;
     },
-    markChecked: (state) => {
-      state.isChecked = true;
-    },
   },
   extraReducers: (builder) => {
     builder
+      .addMatcher(authService.endpoints.getMe.matchPending, (state) => {
+        // Vừa login, đang chờ /auth/me → PrivateGuard phải đợi, không đá về trang login
+        if (!state.user) state.isChecked = false;
+      })
       .addMatcher(authService.endpoints.getMe.matchFulfilled, (state, action) => {
         state.user = action.payload;
         state.isChecked = true;
@@ -47,5 +48,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { setUser, loggedOut, markChecked } = authSlice.actions;
+export const { setUser, loggedOut } = authSlice.actions;
 export default authSlice.reducer;

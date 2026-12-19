@@ -2,6 +2,7 @@ import { configureStore } from "@reduxjs/toolkit";
 import { apiSlice } from "./api-slice";
 import authReducer from "./slices/auth.slice";
 import cartReducer from "./slices/cart.slice";
+import checkoutReducer from "./slices/checkout.slice";
 
 /**
  * Next.js: tạo store theo từng request/instance (không export 1 store global),
@@ -12,6 +13,7 @@ export const makeStore = () =>
     reducer: {
       auth: authReducer,
       cart: cartReducer,
+      checkout: checkoutReducer,
       [apiSlice.reducerPath]: apiSlice.reducer,
     },
     middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(apiSlice.middleware),

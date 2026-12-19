@@ -9,6 +9,7 @@ export const Messages = {
   UNAUTHORIZED: "Bạn không có quyền truy cập",
   FORBIDDEN: "Bạn không có quyền truy cập",
   TOKEN_EXPIRED: "Token đã hết hạn",
+  TOKEN_REVOKED: "Phiên đăng nhập đã bị thu hồi, token không hợp lệ",
   USER_NOT_FOUND: "Không tìm thấy người dùng",
   ACCOUNT_NOT_FOUND: "Không tìm thấy tài khoản",
   EMAIL_EXISTS: "Email đã tồn tại",
@@ -20,6 +21,10 @@ export const Messages = {
   REFRESH_TOKEN_INVALID: "Refresh token không hợp lệ hoặc đã hết hạn",
   WRONG_PASSWORD: "Mật khẩu hiện tại không đúng",
   SAME_PASSWORD: "Mật khẩu mới phải khác mật khẩu cũ",
+
+  // Catalog
+  PRODUCT_NOT_FOUND: "Không tìm thấy sản phẩm",
+  CATEGORY_NOT_FOUND: "Không tìm thấy danh mục",
 
   // Success
   REGISTER_SUCCESS: "Đăng ký thành công, vui lòng xác thực email",

@@ -5,11 +5,13 @@ export const routes = {
   category: (slug: string) => `/categories/${slug}`,
   search: (keyword: string) => `/search?q=${encodeURIComponent(keyword)}`,
 
+  checkout: "/checkout",
+
   // Auth
   login: "/login",
   register: "/register",
   verifyEmail: "/verify-email",
 
   // Private
-  dashboard: "/dashboard",
+  profile: "/profile",
 } as const;
