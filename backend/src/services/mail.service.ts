@@ -31,7 +31,7 @@ class MailService implements IMailer {
       template: "auth/verificationEmail",
       templateData: { code },
       to: email,
-      subject: "Mã xác thực email của bạn",
+      subject: "Mã xác thực tài khoản Tạp Nham Tech",
     });
   }
 
@@ -40,7 +40,7 @@ class MailService implements IMailer {
       template: "auth/changePasswordEmail",
       templateData: { changedAt: nowVN() },
       to: email,
-      subject: "Mật khẩu của bạn đã được thay đổi",
+      subject: "Mật khẩu Tạp Nham Tech của bạn đã được thay đổi",
     });
   }
 }

@@ -15,7 +15,9 @@ export function useVerifyEmailForm() {
 
   const form = useForm<VerifyEmailForm>({
     resolver: zodResolver(verifyEmailSchema),
-    defaultValues: { email: searchParams.get("email") ?? "", code: "" },
+    // Next giữ lại state của trang đã mở (cacheComponents) nên defaultValues chỉ đúng ở lần vào đầu;
+    // values thì điền lại form mỗi khi email trên URL đổi
+    values: { email: searchParams.get("email") ?? "", code: "" },
   });
 
   const onSubmit = form.handleSubmit(async (values) => {

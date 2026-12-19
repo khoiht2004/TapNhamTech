@@ -4,6 +4,7 @@ import multer from "multer";
 import { isProduction } from "@src/config/env.js";
 import { HttpStatus, Messages } from "@src/constants/index.js";
 import { AppError } from "@src/errors/app-error.js";
+import { Prisma } from "@generated/prisma/client.js";
 
 /**
  * Error handler duy nhất của app (gộp exceptionHandler + handleMulterError cũ).
@@ -17,6 +18,11 @@ export function errorHandler(
 ) {
   if (error instanceof AppError) {
     return res.error(error.status, error.message);
+  }
+
+  // Trùng unique khi 2 request chạy cùng lúc, cùng lọt qua bước kiểm tra trong service
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+    return res.error(HttpStatus.CONFLICT, Messages.DUPLICATED);
   }
 
   // TokenExpiredError kế thừa JsonWebTokenError → phải check trước

@@ -8,7 +8,7 @@ model Profile {
   id        Int       @id @default(autoincrement()) @db.UnsignedInt
   publicId  String    @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
   fullName  String?   @map("full_name")
-  phone     String?   @map("phone") @db.Text
+  phone     String?   @unique @db.VarChar(20)
   avatarUrl String?   @map("avatar_url")
   address   String?   @map("address")
   birthday  DateTime? @db.Date

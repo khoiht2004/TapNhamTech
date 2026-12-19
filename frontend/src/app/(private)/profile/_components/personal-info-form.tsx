@@ -1,5 +1,6 @@
 "use client";
 
+import { DatePickerField } from "@/components/form/date-picker-field";
 import { FormField } from "@/components/form/form-field";
 import { SubmitButton } from "@/components/form/submit-button";
 import type { User } from "@/types";
@@ -13,7 +14,7 @@ const GENDERS = [
 
 export function PersonalInfoForm({ user }: { user: User }) {
   const { form, onSubmit, isLoading } = usePersonalInfoForm(user);
-  const { register, formState } = form;
+  const { control, register, formState } = form;
   const { errors, isDirty } = formState;
 
   return (
@@ -29,12 +30,13 @@ export function PersonalInfoForm({ user }: { user: User }) {
           {...register("phone")}
         />
         <FormField label="Email đăng nhập (không đổi được)" name="email" type="email" value={user.email} disabled readOnly />
-        <FormField
+        <DatePickerField
+          control={control}
+          name="birthday"
           label="Ngày sinh"
-          type="date"
-          autoComplete="bday"
-          error={errors.birthday?.message}
-          {...register("birthday")}
+          placeholder="Chọn ngày sinh"
+          minDate="1900-01-01"
+          defaultMonth="2000-01-01"
         />
       </div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

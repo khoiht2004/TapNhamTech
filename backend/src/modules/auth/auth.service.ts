@@ -11,6 +11,7 @@ import {
 import { AppError } from "@src/errors/app-error.js";
 import { queueService } from "@src/jobs/queue.service.js";
 import { prisma } from "@src/lib/prisma.js";
+import { userService } from "@src/modules/user/user.service.js";
 import type { AuthUser } from "@src/types/auth.js";
 import type { AccessTokenPayload } from "@src/types/jwt.js";
 import { generateKey, generateOtp } from "@src/utils/crypto.js";
@@ -110,6 +111,7 @@ class AuthService {
       select: { id: true },
     });
     if (exists) throw AppError.conflict(Messages.EMAIL_EXISTS);
+    if (phone) await userService.assertPhoneAvailable(phone);
 
     const user = await prisma.user.create({
       data: {

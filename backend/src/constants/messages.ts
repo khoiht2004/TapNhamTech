@@ -13,6 +13,8 @@ export const Messages = {
   USER_NOT_FOUND: "Không tìm thấy người dùng",
   ACCOUNT_NOT_FOUND: "Không tìm thấy tài khoản",
   EMAIL_EXISTS: "Email đã tồn tại",
+  PHONE_EXISTS: "Số điện thoại đã được sử dụng",
+  DUPLICATED: "Thông tin này đã được sử dụng",
   INVALID_CREDENTIALS: "Email hoặc mật khẩu không đúng",
   NOT_VERIFIED: "Tài khoản chưa được xác thực",
   ALREADY_VERIFIED: "Email đã được xác thực",

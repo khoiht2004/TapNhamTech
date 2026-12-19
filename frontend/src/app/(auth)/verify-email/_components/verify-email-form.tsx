@@ -1,7 +1,8 @@
 "use client";
 
-import { KeyRoundIcon, MailIcon } from "lucide-react";
+import { MailIcon } from "lucide-react";
 import { FormField } from "@/components/form/form-field";
+import { OtpField } from "@/components/form/otp-field";
 import { SubmitButton } from "@/components/form/submit-button";
 import { Button } from "@/components/ui/button";
 import { useVerifyEmailForm } from "../_hooks/use-verify-email-form";
@@ -19,17 +20,7 @@ export function VerifyEmailForm() {
         error={errors.email?.message}
         {...form.register("email")}
       />
-      <FormField
-        label="Mã xác thực"
-        icon={KeyRoundIcon}
-        inputMode="numeric"
-        maxLength={6}
-        autoComplete="one-time-code"
-        placeholder="Gồm 6 chữ số"
-        className="tracking-[0.3em] tabular-nums"
-        error={errors.code?.message}
-        {...form.register("code")}
-      />
+      <OtpField control={form.control} name="code" label="Mã xác thực (6 chữ số)" />
       <SubmitButton isLoading={isLoading}>Xác thực</SubmitButton>
       <Button type="button" variant="link" onClick={onResend} disabled={isResending}>
         {isResending ? "Đang gửi..." : "Gửi lại mã"}

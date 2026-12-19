@@ -1,11 +1,9 @@
-<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:32px 24px;background:#fff;border-radius:12px;border:1px solid #e5e7eb">
-  <div style="text-align:center;margin-bottom:24px">
-    <div style="display:inline-block;background:#111;color:#fff;font-weight:700;padding:8px 16px;border-radius:8px;font-size:14px">SRA</div>
-  </div>
-  <h2 style="font-size:20px;font-weight:700;margin:0 0 8px">Xác thực địa chỉ email</h2>
-  <p style="color:#6b7280;font-size:14px;margin:0 0 24px">Nhập mã bên dưới để xác thực tài khoản Smart Recruit Assistant của bạn.</p>
-  <div style="text-align:center;background:#f9fafb;border-radius:10px;padding:24px;margin:0 0 24px">
-    <span style="font-size:36px;font-weight:700;letter-spacing:12px;color:#111"><%= code %></span>
-  </div>
-  <p style="color:#6b7280;font-size:13px;margin:0">Mã có hiệu lực trong <strong>10 phút</strong>. Nếu bạn không yêu cầu, hãy bỏ qua email này.</p>
-</div>
+<%- include("../partials/header", { title: "Xác thực địa chỉ email", preview: "Mã có hiệu lực trong 10 phút." }) %>
+    <p style="margin:0 0 24px;font-size:15px;line-height:24px;color:#3e4943">Nhập mã dưới đây để kích hoạt tài khoản Tạp Nham Tech của bạn.</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+      <%# 1 chuỗi liền để khách copy được cả mã; padding-left bù khoảng giãn sau chữ số cuối %>
+      <td align="center" bgcolor="#f1f4f2" style="border-radius:8px;padding:24px 8px"><span style="padding-left:10px;font-size:34px;line-height:40px;font-weight:700;letter-spacing:10px;color:#005d42"><%= code %></span></td>
+    </tr></table>
+    <p style="margin:24px 0 0;font-size:14px;line-height:22px;color:#3e4943">Mã có hiệu lực trong <strong style="color:#181c1c">10 phút</strong>. Đừng gửi mã này cho bất kỳ ai, kể cả người tự nhận là nhân viên cửa hàng.</p>
+    <p style="margin:12px 0 0;font-size:14px;line-height:22px;color:#3e4943">Nếu bạn không đăng ký tài khoản, hãy bỏ qua email này.</p>
+<%- include("../partials/footer") %>
