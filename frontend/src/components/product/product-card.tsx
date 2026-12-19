@@ -7,7 +7,7 @@ import { PriceTag } from "@/components/common/price-tag";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
-import { useCart } from "@/hooks/use-cart";
+import { useAddToCart } from "@/hooks/use-add-to-cart";
 import { cn } from "@/lib/utils";
 import type { ProductCard as Product } from "@/types";
 
@@ -19,7 +19,7 @@ type ProductCardProps = {
 };
 
 export function ProductCard({ product, buttonStyle = "soft", priority = false }: ProductCardProps) {
-  const { addProduct } = useCart();
+  const { addToCart, isAdding } = useAddToCart();
   const href = routes.product(product.slug);
 
   return (
@@ -68,8 +68,8 @@ export function ProductCard({ product, buttonStyle = "soft", priority = false }:
 
       <Button
         type="button"
-        disabled={!product.inStock}
-        onClick={() => addProduct(product)}
+        disabled={!product.inStock || isAdding}
+        onClick={() => addToCart({ productId: product.id }, product.name)}
         className={cn(
           "h-10 w-full",
           buttonStyle === "soft" &&

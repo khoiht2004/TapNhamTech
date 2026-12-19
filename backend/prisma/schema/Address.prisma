@@ -2,6 +2,8 @@
 model Address {
   id            Int      @id @default(autoincrement()) @db.UnsignedInt
   publicId      String   @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
+  // Tên gợi nhớ: "Nhà riêng", "Công ty"
+  label         String?  @db.VarChar(50)
   recipientName String   @map("recipient_name") @db.VarChar(100)
   phone         String   @db.VarChar(20)
   province      String   @db.VarChar(100)
@@ -13,9 +15,18 @@ model Address {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
+  // Mã để chọn lại đúng dropdown khi sửa. Null = địa chỉ cũ không khớp danh mục hiện hành;
+  // tên ở trên vẫn là dữ liệu hiển thị chính
+  provinceCode String?   @map("province_code") @db.VarChar(10)
+  provinceRef  Province? @relation(fields: [provinceCode], references: [code], onDelete: SetNull)
+  wardCode     String?   @map("ward_code") @db.VarChar(10)
+  wardRef      Ward?     @relation(fields: [wardCode], references: [code], onDelete: SetNull)
+
   userId Int  @map("user_id") @db.UnsignedInt
   user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([provinceCode])
+  @@index([wardCode])
   @@map("addresses")
 }

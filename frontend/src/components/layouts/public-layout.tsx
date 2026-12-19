@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { LoginPromptDialog } from "@/components/auth/login-prompt-dialog";
 import { CartSheet } from "@/components/cart/cart-sheet";
 import { SiteFooter } from "./footer/site-footer";
 import { SiteHeader } from "./header/site-header";
@@ -13,6 +14,9 @@ export function PublicLayout({ children }: { children: ReactNode }) {
 
       {/* Giỏ hàng */}
       <CartSheet />
+
+      {/* Nhắc đăng nhập khi bấm mua hàng */}
+      <LoginPromptDialog />
 
       {/* Lên đầu trang */}
       <GoTopButton />

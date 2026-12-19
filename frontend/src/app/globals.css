@@ -2,6 +2,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Site chỉ có giao diện sáng: không để class dark: của shadcn tự bật theo hệ điều hành */
+@custom-variant dark (&:is(.dark *));
+
 /*
  * Design system "TNT Commerce" (xem DESIGN.md ở thư mục gốc).
  * 1. :root    → giá trị màu gốc

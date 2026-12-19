@@ -9,6 +9,7 @@ import "dotenv/config";
 import { readFileSync } from "node:fs";
 import bcrypt from "bcrypt";
 import { prisma } from "@src/lib/prisma.js";
+import { linkAddressCodes, loadLocations } from "./locations.js";
 import type { OrderStatus, PaymentMethod, PaymentStatus } from "@generated/prisma/client.js";
 
 // ─── Types của catalog.json ───────────────────────────────────────────────────
@@ -144,8 +145,8 @@ async function seedUsers() {
     const office = ADDRESSES[i * 2 + 1]!;
     await prisma.address.createMany({
       data: [
-        { userId: u.id, recipientName: u.fullName, phone: u.phone, ...home, isDefault: true },
-        { userId: u.id, recipientName: `${u.fullName} (công ty)`, phone: u.phone, ...office, isDefault: false },
+        { userId: u.id, label: "Nhà riêng", recipientName: u.fullName, phone: u.phone, ...home, isDefault: true },
+        { userId: u.id, label: "Công ty", recipientName: `${u.fullName} (công ty)`, phone: u.phone, ...office, isDefault: false },
       ],
     });
   }
@@ -535,7 +536,9 @@ async function main() {
   console.time("Seed xong sau");
   console.log("🌱 Seed dữ liệu Tạp Nham Tech");
   await reset();
+  await loadLocations();
   const { customers, staff } = await seedUsers();
+  await linkAddressCodes();
   const base = await seedCatalogBase();
   await seedProducts(base);
   const coupons = await seedCoupons();

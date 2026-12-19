@@ -25,7 +25,7 @@ export function SiteFooter() {
         <div className="flex flex-col gap-3">
           <BrandLogo />
           <p className="text-xs text-balance text-on-surface-variant">
-            Showroom: 268 Lý Thường Kiệt, Phường Diên Hồng, TP.HCM
+            Cửa hàng: 268 Lý Thường Kiệt, Phường Diên Hồng, TP.HCM
           </p>
           <a
             href="mailto:hotro@tapnhamtech.vn"

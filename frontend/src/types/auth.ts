@@ -9,6 +9,9 @@ export type User = {
   name: string | null;
   phone: string | null;
   avatarUrl: string | null;
+  /** "YYYY-MM-DD" */
+  birthday: string | null;
+  gender: "MALE" | "FEMALE" | "OTHER" | null;
 };
 
 export type TokenPair = {

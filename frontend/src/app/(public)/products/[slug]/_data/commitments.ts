@@ -29,13 +29,13 @@ export function getCommitments(specs: ProductDetail["specs"]): Commitment[] {
       icon: WrenchIcon,
       iconClass: "bg-secondary-container text-on-secondary-container",
       title: "Miễn phí lắp đặt & vệ sinh trọn đời",
-      text: "Hỗ trợ lắp đặt, cài đặt ban đầu và vệ sinh bụi định kỳ tại showroom Tạp Nham Tech.",
+      text: "Hỗ trợ lắp đặt, cài đặt ban đầu và vệ sinh bụi định kỳ tại cửa hàng Tạp Nham Tech.",
     },
     {
       icon: TruckIcon,
       iconClass: "bg-surface-container text-primary",
       title: "Giao siêu tốc 2h · Đóng gói 3 lớp",
-      text: "Miễn phí vận chuyển toàn quốc. Kiểm tra ngoại quan & số serial trước khi thanh toán.",
+      text: "Miễn phí vận chuyển đơn từ 500.000₫. Kiểm tra ngoại quan & số serial trước khi thanh toán.",
     },
   ];
 }

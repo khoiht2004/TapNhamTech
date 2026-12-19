@@ -85,7 +85,7 @@ class AuthService {
         role: true,
         isVerified: true,
         profile: {
-          select: { fullName: true, phone: true, avatarUrl: true },
+          select: { fullName: true, phone: true, avatarUrl: true, birthday: true, gender: true },
         },
       },
     });
@@ -97,6 +97,8 @@ class AuthService {
       name: profile?.fullName ?? null,
       phone: profile?.phone ?? null,
       avatarUrl: profile?.avatarUrl ?? null,
+      birthday: profile?.birthday?.toISOString().slice(0, 10) ?? null,
+      gender: profile?.gender ?? null,
     };
   }
 
@@ -238,6 +240,7 @@ class AuthService {
     await this.sendVerificationOtp(user.id, user.email);
   }
 
+  /** Đăng xuất mọi thiết bị khác, trả cặp token mới cho thiết bị đang dùng */
   async changePassword(
     user: AuthUser,
     { oldPassword, newPassword }: ChangePasswordDto,
@@ -250,15 +253,18 @@ class AuthService {
       throw AppError.badRequest(Messages.WRONG_PASSWORD);
     }
 
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { password: await bcrypt.hash(newPassword, BCRYPT_SALT_ROUNDS) },
-    });
+    const password = await bcrypt.hash(newPassword, BCRYPT_SALT_ROUNDS);
+    await prisma.$transaction([
+      prisma.user.update({ where: { id: user.id }, data: { password } }),
+      prisma.refreshToken.deleteMany({ where: { userId: user.id } }),
+    ]);
+    const tokens = await this.issueTokens(user);
     await queueService.push(
       "sendPasswordChangeEmail",
       { email: user.email },
       1,
     );
+    return tokens;
   }
 
   // ─── Helpers ────────────────────────────────────────────────────────────────

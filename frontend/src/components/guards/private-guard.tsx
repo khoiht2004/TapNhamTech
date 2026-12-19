@@ -17,7 +17,7 @@ export function PrivateGuard({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (isChecked && !user) {
-      router.replace(`${routes.login}?redirect=${encodeURIComponent(pathname)}`);
+      router.replace(`${routes.login}?redirect=${encodeURIComponent(pathname + window.location.search)}`);
     }
   }, [isChecked, user, router, pathname]);
 

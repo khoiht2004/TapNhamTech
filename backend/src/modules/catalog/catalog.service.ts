@@ -54,7 +54,7 @@ function pickHighlights(specs: unknown): string[] {
 /** "Nguyễn Văn An" → "Nguyễn V. A." — không lộ họ tên đầy đủ của người mua */
 function maskName(fullName: string | null | undefined): string {
   const words = fullName?.trim().split(/\s+/).filter(Boolean) ?? [];
-  if (words.length === 0) return "Khách hàng TNH";
+  if (words.length === 0) return "Khách hàng TNT";
   return [words[0], ...words.slice(1).map((w) => `${w.charAt(0).toUpperCase()}.`)].join(" ");
 }
 

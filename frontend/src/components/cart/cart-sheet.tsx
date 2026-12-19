@@ -1,7 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowRightIcon, ShoppingCartIcon, ShoppingCartPlus, Trash2Icon } from "lucide-react";
+import Link from "next/link";
+import { ArrowRightIcon, Loader2Icon, ShoppingCartIcon, ShoppingCartPlus, Trash2Icon } from "lucide-react";
+import { QuantityStepper } from "@/components/common/quantity-stepper";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -11,11 +13,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { routes } from "@/config/routes";
 import { useCart } from "@/hooks/use-cart";
 import { formatPrice } from "@/utils/format";
 
 export function CartSheet() {
-  const { items, subtotal, isOpen, setOpen, remove } = useCart();
+  const cart = useCart();
+  const { items, subtotal, isOpen, setOpen } = cart;
 
   return (
     <Sheet open={isOpen} onOpenChange={setOpen}>
@@ -29,41 +33,78 @@ export function CartSheet() {
         </SheetHeader>
 
         <ul className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
-          {items.length === 0 && (
+          {cart.isLoading && (
+            <li className="flex flex-1 items-center justify-center">
+              <Loader2Icon className="size-6 animate-spin text-on-surface-variant" aria-label="Đang tải giỏ hàng" />
+            </li>
+          )}
+          {cart.isError && (
+            <li className="flex flex-1 flex-col items-center justify-center gap-3 text-sm text-on-surface-variant">
+              Không tải được giỏ hàng
+              <Button variant="outline" onClick={cart.retry}>
+                Thử lại
+              </Button>
+            </li>
+          )}
+          {!cart.isLoading && !cart.isError && items.length === 0 && (
             <li className="flex-1 flex-col flex justify-center items-center text-center py-10 text-sm text-on-surface-variant">
               <ShoppingCartPlus className="size-16" aria-hidden />
               Giỏ hàng đang trống. Chọn vài món đồ công nghệ ưng ý nhé!
             </li>
           )}
           {items.map((item) => (
-            <li key={item.lineId}className="flex items-center gap-3 border-b border-outline-variant pb-3">
+            <li key={item.id} className="flex gap-3 border-b border-outline-variant pb-4">
               {item.thumbnailUrl && (
                 <Image
                   src={item.thumbnailUrl}
-                  alt={item.name}
-                  width={56}
-                  height={56}
-                  className="size-14 rounded-sm border border-outline-variant object-contain"
+                  alt=""
+                  width={64}
+                  height={64}
+                  className="size-16 shrink-0 rounded-sm border border-outline-variant object-contain"
                 />
               )}
-              <div className="flex min-w-0 flex-1 flex-col">
-                <span className="line-clamp-2 typo-title-sm text-on-surface">{item.name}</span>
-                {item.variantName && (
-                  <span className="line-clamp-1 text-xs text-on-surface-variant">{item.variantName}</span>
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <div className="flex items-start gap-2">
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <Link
+                      href={routes.product(item.slug)}
+                      onClick={() => setOpen(false)}
+                      className="line-clamp-2 typo-title-sm text-on-surface hover:text-primary"
+                    >
+                      {item.name}
+                    </Link>
+                    <span className="line-clamp-1 text-xs text-on-surface-variant">{item.variantName}</span>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon-lg"
+                    className="-mt-1.5 -mr-1.5 text-on-surface-variant hover:text-destructive"
+                    aria-label={`Xóa ${item.name} khỏi giỏ`}
+                    disabled={cart.isMutating}
+                    onClick={() => cart.remove(item.id)}
+                  >
+                    <Trash2Icon />
+                  </Button>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="typo-title-sm text-primary tabular-nums">{formatPrice(item.unitPrice)}</span>
+                  <QuantityStepper
+                    size="sm"
+                    label={item.name}
+                    value={item.quantity}
+                    max={item.maxQuantity}
+                    disabled={cart.isMutating}
+                    onChange={(quantity) => cart.changeQuantity(item.id, quantity)}
+                  />
+                </div>
+                {item.quantity > item.maxQuantity && (
+                  <p className="text-xs text-destructive">
+                    {item.maxQuantity === 0
+                      ? "Sản phẩm đã hết hàng, vui lòng xóa khỏi giỏ"
+                      : `Chỉ còn ${item.maxQuantity} sản phẩm, vui lòng giảm số lượng`}
+                  </p>
                 )}
-                <span className="text-sm text-primary tabular-nums">{formatPrice(item.unitPrice)}</span>
               </div>
-              <span className="rounded-sm bg-surface-container px-2.5 py-1 typo-label-md tabular-nums">
-                x{item.quantity}
-              </span>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Xóa ${item.name} khỏi giỏ`}
-                onClick={() => remove(item.lineId)}
-              >
-                <Trash2Icon />
-              </Button>
             </li>
           ))}
         </ul>
@@ -73,7 +114,7 @@ export function CartSheet() {
             <span className="text-sm text-on-surface-variant">Tạm tính:</span>
             <span className="typo-headline-sm text-primary tabular-nums">{formatPrice(subtotal)}</span>
           </div>
-          <Button className="h-11 w-full" disabled={items.length === 0}>
+          <Button className="h-11 w-full" disabled={!cart.canCheckout || cart.isMutating} onClick={cart.checkout}>
             Tiến hành đặt hàng
             <ArrowRightIcon aria-hidden />
           </Button>

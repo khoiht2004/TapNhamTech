@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
+  LogInIcon,
   LogOutIcon,
   MapPinIcon,
   ShieldCheckIcon,
@@ -13,7 +14,7 @@ import {
   WrenchIcon,
   type LucideIcon,
 } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { UserAvatar } from "@/components/common/user-avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -27,26 +28,16 @@ import { routes } from "@/config/routes";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useIsHydrated } from "@/hooks/use-is-hydrated";
 import { useLogout } from "@/hooks/use-logout";
-import { cn } from "@/lib/utils";
-import type { User } from "@/types";
 
 type MenuLink = { label: string; icon: LucideIcon; href?: string };
 
 /** href = undefined → trang chưa làm, hiện item disabled kèm nhãn "Sắp có" */
 const MENU_LINKS: MenuLink[] = [
   { label: "Hồ sơ & Bảo mật", icon: UserCogIcon, href: routes.profile },
-  { label: "Đơn hàng của tôi", icon: TruckIcon },
-  { label: "Sổ địa chỉ nhận hàng", icon: MapPinIcon },
+  { label: "Đơn hàng của tôi", icon: TruckIcon, href: routes.profileOrders },
+  { label: "Sổ địa chỉ nhận hàng", icon: MapPinIcon, href: routes.profileAddresses },
   { label: "Tra cứu bảo hành", icon: WrenchIcon },
 ];
-
-/** "Nguyễn Minh Tuấn" → "NT" (chữ đầu của họ + tên) */
-function getInitials(name: string) {
-  const words = name.trim().split(/\s+/);
-  const first = words[0]?.charAt(0) ?? "";
-  const last = words.length > 1 ? words.at(-1)!.charAt(0) : "";
-  return (first + last).toUpperCase();
-}
 
 export function AccountMenu() {
   const { user: currentUser } = useCurrentUser();
@@ -60,14 +51,13 @@ export function AccountMenu() {
       <Button className="h-10 gap-1.5 px-3" asChild>
         <Link href={routes.login} aria-label="Đăng nhập">
           <UserIcon className="size-5 sm:hidden" aria-hidden />
-          <span className="hidden typo-label-lg sm:inline">Đăng nhập</span>
+          <p className="hidden sm:flex typo-label-lg items-center gap-2"><LogInIcon aria-hidden />Đăng nhập</p>
         </Link>
       </Button>
     );
   }
 
   const displayName = user.name ?? user.email;
-  const initials = getInitials(user.name ?? user.email);
   const isStaff = user.role === "ADMIN" || user.role === "STAFF";
 
   return (
@@ -76,7 +66,7 @@ export function AccountMenu() {
         <Button
           className="group inline-flex h-11 cursor-pointer items-center gap-2.5 rounded-lg bg-surface-lowest py-1.5 pr-3 pl-2 text-on-surface shadow-sm transition-colors outline-none hover:bg-surface-low"
         >
-          <UserAvatar user={user} initials={initials} className="size-8" online />
+          <UserAvatar user={user} className="size-8" online />
           <span className="hidden flex-col items-start leading-tight sm:flex">
             <span className="max-w-36 truncate typo-title-sm">{displayName}</span>
           </span>
@@ -122,42 +112,6 @@ export function AccountMenu() {
         </div>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-function UserAvatar({
-  user,
-  initials,
-  className,
-  online,
-  inverted,
-}: {
-  user: User;
-  initials: string;
-  className?: string;
-  online?: boolean;
-  inverted?: boolean;
-}) {
-  return (
-    <span className="relative shrink-0">
-      <Avatar className={className}>
-        {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
-        <AvatarFallback
-          className={cn(
-            "font-heading font-semibold ",
-            inverted ? "bg-surface-lowest text-primary" : "bg-primary text-on-primary",
-          )}
-        >
-          {initials}
-        </AvatarFallback>
-      </Avatar>
-      {online && (
-        <span
-          className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-surface-lowest bg-success"
-          aria-hidden
-        />
-      )}
-    </span>
   );
 }
 

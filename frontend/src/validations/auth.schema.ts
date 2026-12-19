@@ -6,6 +6,11 @@ const emailSchema = z
   .min(1, "Vui lòng nhập email")
   .pipe(z.email("Email không đúng định dạng"));
 
+export const phoneSchema = z
+  .string()
+  .transform((v) => v.replace(/\s+/g, ""))
+  .pipe(z.string().regex(/^0\d{9}$/, "Số điện thoại gồm 10 số, bắt đầu bằng 0"));
+
 const passwordSchema = z
   .string()
   .min(8, "Mật khẩu phải tối thiểu 8 ký tự")
@@ -17,10 +22,7 @@ const passwordSchema = z
 export const registerSchema = z
   .object({
     name: z.string().trim().min(2, "Họ tên ít nhất 2 ký tự"),
-    phone: z
-      .string()
-      .transform((v) => v.replace(/\s+/g, ""))
-      .pipe(z.string().regex(/^0\d{9}$/, "Số điện thoại gồm 10 số, bắt đầu bằng 0")),
+    phone: phoneSchema,
     email: emailSchema,
     password: passwordSchema,
     confirmPassword: z.string().min(1, "Vui lòng xác nhận mật khẩu"),

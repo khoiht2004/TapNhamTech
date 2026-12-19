@@ -19,9 +19,16 @@ import { makeStore } from "@/store/store";
  */
 const store = makeStore();
 
+/**
+ * State lúc render HTML trên server, dùng cho lần hydrate đầu.
+ * Thiếu nó: /auth/me trả về trước khi trang hydrate xong → HTML (chưa đăng nhập)
+ * lệch với store (đã đăng nhập) → React kẹt, trang quay spinner mãi.
+ */
+const serverState = store.getState();
+
 // Refresh token thất bại (trong axios interceptor) → reset state đăng nhập
 setSessionExpiredHandler(() => store.dispatch(loggedOut()));
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  return <Provider store={store}>{children}</Provider>;
+  return <Provider store={store} serverState={serverState}>{children}</Provider>;
 }

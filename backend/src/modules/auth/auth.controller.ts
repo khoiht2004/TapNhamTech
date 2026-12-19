@@ -68,6 +68,6 @@ export async function changePassword(
   req: Request<{}, {}, ChangePasswordDto>,
   res: Response,
 ) {
-  await authService.changePassword(getAuth(req).user, req.body);
-  res.success(HttpStatus.OK, Messages.CHANGE_PASSWORD_SUCCESS);
+  const tokens = await authService.changePassword(getAuth(req).user, req.body);
+  res.success(HttpStatus.OK, { message: Messages.CHANGE_PASSWORD_SUCCESS, ...tokens });
 }

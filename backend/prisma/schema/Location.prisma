@@ -1,0 +1,25 @@
+// Đơn vị hành chính 2 cấp (tỉnh → phường/xã) áp dụng từ 07/2025.
+// Khóa chính là mã của Tổng cục Thống kê (công khai, không đoán ra dữ liệu nội bộ) nên không cần publicId.
+// Nạp/cập nhật: npm run db:locations
+model Province {
+  code String @id @db.VarChar(10)
+  name String @db.VarChar(100)
+
+  wards     Ward[]
+  addresses Address[]
+
+  @@map("provinces")
+}
+
+model Ward {
+  code String @id @db.VarChar(10)
+  name String @db.VarChar(100)
+
+  provinceCode String   @map("province_code") @db.VarChar(10)
+  province     Province @relation(fields: [provinceCode], references: [code], onDelete: Cascade)
+
+  addresses Address[]
+
+  @@index([provinceCode])
+  @@map("wards")
+}

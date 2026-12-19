@@ -69,6 +69,7 @@ export function ProductDetail({ slug }: { slug: string }) {
               isOptionAvailable={detail.isOptionAvailable}
               onSelectOption={detail.selectOption}
               onQuantityChange={detail.changeQuantity}
+              isAdding={detail.isAdding}
               onAddToCart={detail.addToCart}
               onBuyNow={detail.buyNow}
             />

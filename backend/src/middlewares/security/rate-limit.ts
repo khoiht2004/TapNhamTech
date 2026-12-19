@@ -12,7 +12,7 @@ const baseOptions: Partial<Options> = {
 export const apiRateLimiter = rateLimit({
   ...baseOptions,
   windowMs: 15 * 60 * 1000, // 15 phút
-  limit: 100,
+  limit: 600, // mỗi trang gọi 5-8 API, đổi số lượng giỏ hàng cũng là 1 request
 });
 
 /** Limit chặt cho các route nhạy cảm: login, register, gửi OTP */

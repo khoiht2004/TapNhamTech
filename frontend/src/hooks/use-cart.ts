@@ -1,45 +1,69 @@
+import { skipToken } from "@reduxjs/toolkit/query/react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { addItem, removeItem, setCartOpen } from "@/store/slices/cart.slice";
+import { routes } from "@/config/routes";
+import { useCurrentUser } from "@/hooks/use-current-user";
+import { useRequireLogin } from "@/hooks/use-login-prompt";
+import { getErrorMessage } from "@/services/base-query";
+import { useGetCartQuery, useRemoveCartItemMutation, useUpdateCartItemMutation } from "@/services/cart.service";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import type { ProductCard, ProductDetail, ProductVariant } from "@/types";
-import { toCartItem } from "@/utils/cart-item";
+import { setCartOpen } from "@/store/slices/cart.slice";
 
+/** Giỏ hàng của tài khoản đang đăng nhập. Chưa đăng nhập = giỏ trống */
 export function useCart() {
   const dispatch = useAppDispatch();
-  const { items, isOpen } = useAppSelector((state) => state.cart);
+  const router = useRouter();
+  const requireLogin = useRequireLogin();
+  const { user } = useCurrentUser();
+  const isOpen = useAppSelector((state) => state.cart.isOpen);
 
-  const totalQuantity = items.reduce((sum, i) => sum + i.quantity, 0);
-  const subtotal = items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
+  // currentData (không phải data): đổi tài khoản thì không hiện lại giỏ của người trước
+  const { currentData: cart, isFetching, isError, refetch } = useGetCartQuery(user?.id ?? skipToken);
+  const [updateItem, { isLoading: isUpdating }] = useUpdateCartItemMutation();
+  const [removeItem, { isLoading: isRemoving }] = useRemoveCartItemMutation();
 
-  /** Thêm từ thẻ sản phẩm (chưa chọn phiên bản) */
-  const addProduct = (product: ProductCard) => {
-    dispatch(
-      addItem({
-        lineId: product.id,
-        productId: product.id,
-        name: product.name,
-        slug: product.slug,
-        thumbnailUrl: product.thumbnailUrl,
-        unitPrice: product.salePrice ?? product.price,
-      }),
-    );
-    toast.success("Đã thêm vào giỏ hàng", { description: product.name });
+  const items = cart?.items ?? [];
+
+  const setOpen = (open: boolean) => {
+    if (open && !requireLogin()) return;
+    dispatch(setCartOpen(open));
   };
 
-  /** Thêm đúng phiên bản đã chọn ở trang chi tiết */
-  const addVariant = (product: ProductDetail, variant: ProductVariant, quantity: number, silent = false) => {
-    dispatch(addItem(toCartItem(product, variant, quantity)));
-    if (!silent) toast.success("Đã thêm vào giỏ hàng", { description: `${product.name} · ${variant.name}` });
+  const changeQuantity = async (id: string, quantity: number) => {
+    try {
+      await updateItem({ id, quantity }).unwrap();
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Không cập nhật được số lượng"));
+    }
+  };
+
+  const remove = async (id: string) => {
+    try {
+      await removeItem(id).unwrap();
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Không xóa được sản phẩm"));
+    }
+  };
+
+  const checkout = () => {
+    dispatch(setCartOpen(false));
+    router.push(routes.payment());
   };
 
   return {
     items,
-    totalQuantity,
-    subtotal,
+    totalQuantity: cart?.totalQuantity ?? 0,
+    subtotal: cart?.subtotal ?? 0,
     isOpen,
-    addProduct,
-    addVariant,
-    remove: (lineId: string) => dispatch(removeItem(lineId)),
-    setOpen: (open: boolean) => dispatch(setCartOpen(open)),
+    isLoading: isFetching && !cart,
+    isError: isError && !cart,
+    // Khóa nút tới khi giỏ mới về, tránh bấm nhanh tính trên số lượng cũ
+    isMutating: isUpdating || isRemoving || (isFetching && Boolean(cart)),
+    canCheckout: items.length > 0 && items.every((i) => i.quantity <= i.maxQuantity),
+    setOpen,
+    changeQuantity,
+    remove,
+    checkout,
+    retry: () => void refetch(),
   };
 }

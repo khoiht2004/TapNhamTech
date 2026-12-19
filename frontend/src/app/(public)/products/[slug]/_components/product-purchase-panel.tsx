@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { MinusIcon, PlusIcon, ShoppingCartIcon, StarIcon, ZapIcon } from "lucide-react";
+import { ShoppingCartIcon, StarIcon, ZapIcon } from "lucide-react";
+import { QuantityStepper } from "@/components/common/quantity-stepper";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
@@ -15,6 +16,7 @@ type ProductPurchasePanelProps = {
   isOptionAvailable: (code: string, slug: string) => boolean;
   onSelectOption: (code: string, slug: string) => void;
   onQuantityChange: (value: number) => void;
+  isAdding: boolean;
   onAddToCart: () => void;
   onBuyNow: () => void;
 };
@@ -27,6 +29,7 @@ export function ProductPurchasePanel({
   isOptionAvailable,
   onSelectOption,
   onQuantityChange,
+  isAdding,
   onAddToCart,
   onBuyNow,
 }: ProductPurchasePanelProps) {
@@ -146,31 +149,7 @@ export function ProductPurchasePanel({
 
       <div className="flex items-center gap-3">
         <span className="typo-label-lg text-on-surface">Số lượng</span>
-        <div className="inline-flex items-center rounded-lg border border-outline-variant bg-surface-lowest">
-          <Button
-            type="button"
-            variant="ghost"
-            className="size-11 rounded-r-none"
-            aria-label="Giảm số lượng"
-            disabled={quantity <= 1}
-            onClick={() => onQuantityChange(quantity - 1)}
-          >
-            <MinusIcon aria-hidden />
-          </Button>
-          <span className="w-10 text-center typo-title-sm tabular-nums" aria-live="polite">
-            {quantity}
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            className="size-11 rounded-l-none"
-            aria-label="Tăng số lượng"
-            disabled={quantity >= maxQuantity}
-            onClick={() => onQuantityChange(quantity + 1)}
-          >
-            <PlusIcon aria-hidden />
-          </Button>
-        </div>
+        <QuantityStepper value={quantity} max={maxQuantity} onChange={onQuantityChange} />
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row">
@@ -186,7 +165,7 @@ export function ProductPurchasePanel({
         <Button
           type="button"
           variant="outline"
-          disabled={!inStock}
+          disabled={!inStock || isAdding}
           onClick={onAddToCart}
           className="h-12 sm:flex-1 border-primary text-primary transition hover:bg-primary/5 hover:text-primary active:scale-[0.98]"
         >

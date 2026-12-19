@@ -1,9 +1,11 @@
 import { apiSlice } from "@/store/api-slice";
 import type { LoginResponse, RegisterResponse, TokenPair, User } from "@/types";
+import type { ProfileForm } from "@/validations/account.schema";
 import type { ChangePasswordForm, LoginForm, RegisterForm } from "@/validations/auth.schema";
 import { unwrapData } from "./base-query";
 
 type RegisterBody = Pick<RegisterForm, "name" | "phone" | "email" | "password">;
+type UpdateProfileBody = Omit<ProfileForm, "birthday"> & { birthday: string | null };
 type LoginBody = Pick<LoginForm, "email" | "password">;
 
 export const authService = apiSlice.injectEndpoints({
@@ -29,9 +31,15 @@ export const authService = apiSlice.injectEndpoints({
       query: (body) => ({ url: "/auth/refresh-token", method: "POST", body }),
       transformResponse: unwrapData<TokenPair>,
     }),
-    changePassword: builder.mutation<string, ChangePasswordForm>({
+    /** Server đăng xuất mọi thiết bị và trả cặp token mới cho thiết bị này */
+    changePassword: builder.mutation<TokenPair, ChangePasswordForm>({
       query: (body) => ({ url: "/auth/change-password", method: "POST", body }),
-      transformResponse: unwrapData<string>,
+      transformResponse: unwrapData<TokenPair>,
+    }),
+    updateProfile: builder.mutation<User, UpdateProfileBody>({
+      query: (body) => ({ url: "/users/me", method: "PATCH", body }),
+      transformResponse: unwrapData<User>,
+      invalidatesTags: ["User"],
     }),
     logout: builder.mutation<null, { refreshToken: string }>({
       query: (body) => ({ url: "/auth/logout", method: "POST", body }),
@@ -51,6 +59,7 @@ export const {
   useResendVerificationMutation,
   useRefreshTokenMutation,
   useChangePasswordMutation,
+  useUpdateProfileMutation,
   useLogoutMutation,
   useGetMeQuery,
 } = authService;

@@ -1,13 +1,11 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { routes } from "@/config/routes";
-import { useCart } from "@/hooks/use-cart";
+import { useAddToCart } from "@/hooks/use-add-to-cart";
+import { useRequireLogin } from "@/hooks/use-login-prompt";
 import { useGetProductQuery } from "@/services/catalog.service";
 import { getErrorMessage } from "@/services/base-query";
-import { useAppDispatch } from "@/store/hooks";
-import { setCheckoutItems } from "@/store/slices/checkout.slice";
 import type { ProductDetail, ProductVariant } from "@/types";
-import { toCartItem } from "@/utils/cart-item";
 
 const MAX_QUANTITY_PER_ORDER = 10;
 
@@ -30,8 +28,8 @@ function findVariant(product: ProductDetail, wanted: Record<string, string>, cha
 
 export function useProductDetail(slug: string) {
   const { data: product, isLoading, isError, error, refetch } = useGetProductQuery(slug);
-  const { addVariant } = useCart();
-  const dispatch = useAppDispatch();
+  const { addToCart: addItem, isAdding } = useAddToCart();
+  const requireLogin = useRequireLogin();
   const router = useRouter();
 
   // Lưu id variant người dùng chọn; null = dùng variant mặc định từ API
@@ -69,13 +67,15 @@ export function useProductDetail(slug: string) {
     setQuantity(Math.max(1, Math.min(value, Math.max(maxQuantity, 1))));
 
   const addToCart = () => {
-    if (product && variant && variant.stock > 0) addVariant(product, variant, quantity);
+    if (!product || !variant || variant.stock <= 0) return;
+    void addItem({ variantId: variant.id, quantity }, `${product.name} · ${variant.name}`);
   };
 
   const buyNow = () => {
     if (!product || !variant || variant.stock <= 0) return;
-    dispatch(setCheckoutItems([toCartItem(product, variant, quantity)]));
-    router.push(routes.checkout);
+    // Món mua ngay nằm trên URL: F5 hoặc đăng nhập xong quay lại vẫn còn
+    const paymentPath = routes.payment({ variantId: variant.id, quantity });
+    if (requireLogin(paymentPath)) router.push(paymentPath);
   };
 
   return {
@@ -97,6 +97,7 @@ export function useProductDetail(slug: string) {
     selectOption,
     changeQuantity,
     addToCart,
+    isAdding,
     buyNow,
   };
 }

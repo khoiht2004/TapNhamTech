@@ -8,6 +8,11 @@ enum OrderStatus {
   RETURNED // hoàn hàng
 }
 
+enum DeliveryMethod {
+  HOME // giao tận nơi
+  STORE // khách tự đến lấy
+}
+
 model Order {
   id             Int         @id @default(autoincrement()) @db.UnsignedInt
   publicId       String      @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
@@ -22,6 +27,10 @@ model Order {
   cancelReason   String?     @map("cancel_reason") @db.VarChar(500)
   // Snapshot mã giảm giá đã áp (coupon bị xóa vẫn còn biết đơn dùng mã gì)
   couponCode     String?     @map("coupon_code") @db.VarChar(50)
+
+  deliveryMethod DeliveryMethod @default(HOME) @map("delivery_method")
+  // Snapshot tên cửa hàng khi khách đến lấy; province/ward/street bên dưới là địa chỉ cửa hàng
+  storeName   String?        @map("store_name") @db.VarChar(100)
 
   // Snapshot địa chỉ lúc đặt: user sửa/xóa Address sau này không ảnh hưởng đơn cũ
   recipientName String  @map("recipient_name") @db.VarChar(100)

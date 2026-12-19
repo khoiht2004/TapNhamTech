@@ -1,4 +1,4 @@
-import type { Role } from "@generated/prisma/enums.js";
+import type { Gender, Role } from "@generated/prisma/enums.js";
 import type { AccessTokenPayload } from "./jwt.js";
 
 /**
@@ -14,6 +14,9 @@ export type AuthUser = {
   name: string | null;
   phone: string | null;
   avatarUrl: string | null;
+  /** "YYYY-MM-DD" */
+  birthday: string | null;
+  gender: Gender | null;
 };
 
 /**

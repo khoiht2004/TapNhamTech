@@ -1,18 +1,8 @@
 import type { Request, Response } from "express";
-import type { z } from "zod";
 import { HttpStatus } from "@src/constants/index.js";
-import { AppError } from "@src/errors/app-error.js";
+import { parseQuery } from "@src/utils/parse-query.js";
 import { listProductsQuerySchema, listReviewsQuerySchema, similarProductsQuerySchema } from "./catalog.schema.js";
 import { catalogService } from "./catalog.service.js";
-
-/** Express 5: req.query là read-only nên parse ngay tại controller để lấy giá trị đã ép kiểu */
-function parseQuery<T extends z.ZodType>(schema: T, query: unknown): z.infer<T> {
-  const result = schema.safeParse(query);
-  if (!result.success) {
-    throw AppError.badRequest(result.error.issues[0]?.message ?? "Tham số không hợp lệ");
-  }
-  return result.data;
-}
 
 export async function getCategories(_req: Request, res: Response) {
   res.success(HttpStatus.OK, await catalogService.getCategoryTree());

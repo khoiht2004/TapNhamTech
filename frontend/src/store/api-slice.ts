@@ -8,6 +8,6 @@ import { axiosBaseQuery } from "@/services/base-query";
 export const apiSlice = createApi({
   reducerPath: "api",
   baseQuery: axiosBaseQuery,
-  tagTypes: ["User"],
+  tagTypes: ["User", "Cart", "Address", "Order", "Checkout"],
   endpoints: () => ({}),
 });
