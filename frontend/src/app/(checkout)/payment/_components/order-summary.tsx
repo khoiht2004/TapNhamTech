@@ -66,6 +66,7 @@ export function OrderSummary({ payment, preview }: OrderSummaryProps) {
         </ul>
 
         <CouponBox
+          key={payment.couponSource}
           preview={preview}
           coupons={payment.coupons}
           applied={payment.couponCode}

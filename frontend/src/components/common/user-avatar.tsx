@@ -9,7 +9,7 @@ function getInitials(name: string) {
   return (first + last).toUpperCase();
 }
 
-export function UserAvatar({ user, className, online }: { user: User; className?: string; online?: boolean }) {
+export function UserAvatar({ user, className, online }: { user: Pick<User, "name" | "email" | "avatarUrl">; className?: string; online?: boolean }) {
   return (
     <span className="relative shrink-0">
       <Avatar className={className}>

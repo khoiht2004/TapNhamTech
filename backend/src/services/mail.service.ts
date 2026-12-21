@@ -7,6 +7,7 @@ import type {
   SendMailOptions,
 } from "@src/interfaces/mailer.interface.js";
 import { transporter } from "@src/lib/mailer.js";
+import { storeService } from "@src/modules/store/store.service.js";
 import { nowVN } from "@src/utils/date.js";
 
 const TEMPLATE_DIR = path.resolve(
@@ -15,15 +16,19 @@ const TEMPLATE_DIR = path.resolve(
 );
 
 class MailService implements IMailer {
-  private readonly from = `${env.MAIL_FROM_NAME} <${env.MAIL_FROM_ADDRESS}>`;
-
   async send({ template, templateData = {}, to, subject }: SendMailOptions) {
     const templatePath = path.join(
       TEMPLATE_DIR,
       `${template.replace(/\.ejs$/, "")}.ejs`,
     );
-    const html = await ejs.renderFile(templatePath, templateData);
-    return transporter.sendMail({ from: this.from, to, subject, html });
+    const store = await storeService.getInfo();
+    const html = await ejs.renderFile(templatePath, { ...templateData, store });
+    return transporter.sendMail({
+      from: { name: store.name, address: env.MAIL_FROM_ADDRESS },
+      to,
+      subject: `[${store.name}] ${subject}`,
+      html,
+    });
   }
 
   sendVerificationEmail({ email, code }: { email: string; code: string }) {
@@ -31,7 +36,7 @@ class MailService implements IMailer {
       template: "auth/verificationEmail",
       templateData: { code },
       to: email,
-      subject: "Mã xác thực tài khoản Tạp Nham Tech",
+      subject: "Mã xác thực tài khoản",
     });
   }
 
@@ -40,7 +45,7 @@ class MailService implements IMailer {
       template: "auth/changePasswordEmail",
       templateData: { changedAt: nowVN() },
       to: email,
-      subject: "Mật khẩu Tạp Nham Tech của bạn đã được thay đổi",
+      subject: "Mật khẩu của bạn đã được thay đổi",
     });
   }
 }

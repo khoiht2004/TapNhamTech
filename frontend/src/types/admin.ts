@@ -1,0 +1,260 @@
+import type { Role } from "./auth";
+import type { Pagination, Paginated } from "./catalog";
+import type { CouponType } from "./coupon";
+import type { Order, OrderDetail, OrderStatus } from "./order";
+
+/** Query chung của mọi danh sách trong trang quản trị */
+type AdminListParams = { search?: string; page?: number; limit?: number };
+
+// ─── Đơn hàng ────
+
+export type AdminOrder = Order & {
+  customerEmail: string;
+  /** Các trạng thái được phép chuyển sang, rỗng = đơn đã kết thúc */
+  nextStatuses: OrderStatus[];
+};
+
+/** GET /admin/orders/:id */
+export type AdminOrderDetail = AdminOrder & {
+  history: (OrderDetail["history"][number] & { changedBy: string | null })[];
+};
+
+export type AdminOrderListParams = AdminListParams & { status?: OrderStatus | "all" };
+export type OrderStatsPeriod = "day" | "month" | "year";
+
+/** GET /admin/orders/stats */
+export type OrderStats = {
+  total: number;
+  pending: number;
+  processing: number;
+  shipping: number;
+  delivered: number;
+  cancelled: number;
+  revenue: number;
+};
+
+// ─── Dashboard ────
+
+/** GET /admin/dashboard */
+export type DashboardOverview = {
+  revenue: { current: number; previous: number };
+  ordersToday: number;
+  ordersToProcess: number;
+  customers: { total: number; newThisWeek: number };
+  lowStock: number;
+  /** 7 ngày gần nhất, date = "yyyy-MM-dd" */
+  chart: { date: string; revenue: number; orders: number }[];
+  topProducts: {
+    id: string;
+    name: string;
+    thumbnailUrl: string | null;
+    sold: number;
+    revenue: number;
+  }[];
+  recentOrders: AdminOrder[];
+};
+
+// ─── Sản phẩm ────
+
+export type ProductStatus = "ACTIVE" | "DRAFT" | "HIDDEN";
+
+export type AdminProduct = {
+  id: string;
+  name: string;
+  slug: string;
+  status: ProductStatus;
+  thumbnailUrl: string | null;
+  category: string;
+  /** SKU của phiên bản đầu tiên */
+  sku: string | null;
+  variantCount: number;
+  minPrice: number;
+  maxPrice: number;
+  stock: number;
+  hasLowStock: boolean;
+};
+
+export type AdminProductListParams = AdminListParams & {
+  status?: ProductStatus | "all";
+  category?: string;
+  lowStock?: boolean;
+};
+
+type AdminVariant = {
+  id: string;
+  sku: string;
+  name: string;
+  price: number;
+  salePrice: number | null;
+  stock: number;
+  isActive: boolean;
+};
+
+/** GET /admin/products/:id */
+export type AdminProductDetail = {
+  id: string;
+  name: string;
+  slug: string;
+  status: ProductStatus;
+  shortDescription: string | null;
+  /** HTML */
+  description: string | null;
+  categoryId: string;
+  brandId: string | null;
+  images: { id: string; url: string }[];
+  specs: { label: string; value: string }[];
+  variants: AdminVariant[];
+};
+
+/** GET /admin/products/spec-labels. isCommon = ít nhất một nửa sản phẩm cùng danh mục có */
+export type SpecLabel = { label: string; isCommon: boolean };
+
+/** POST /admin/products, PUT /admin/products/:id */
+export type SaveProductBody = {
+  name: string;
+  categoryId: string;
+  brandId: string | null;
+  shortDescription: string;
+  description: string;
+  status: ProductStatus;
+  images: { id?: string; url: string }[];
+  specs: { label: string; value: string }[];
+  /** loadedStock = tồn kho lúc mở form, server chỉ cộng/trừ phần chênh lệch */
+  variants: (Omit<AdminVariant, "id"> & { id?: string; loadedStock: number })[];
+};
+
+export type AdminBrand = { id: string; name: string };
+
+export type AdminCategory = {
+  id: string;
+  name: string;
+  slug: string;
+  isActive: boolean;
+  /** null = danh mục gốc */
+  parentId: string | null;
+  productCount: number;
+};
+
+// ─── Flash sale ────
+
+export type FlashSaleStatus = "running" | "upcoming" | "ended" | "paused";
+
+export type FlashSaleItem = {
+  id: string;
+  productName: string;
+  variantName: string;
+  sku: string;
+  thumbnailUrl: string | null;
+  /** Giá gốc */
+  price: number;
+  /** Giá đang bán khi không có flash sale */
+  sellingPrice: number;
+  salePrice: number;
+  quantity: number;
+  soldCount: number;
+  stock: number;
+  isSelling: boolean;
+};
+
+export type FlashSale = {
+  id: string;
+  name: string;
+  /** ISO */
+  startsAt: string;
+  endsAt: string;
+  isActive: boolean;
+  status: FlashSaleStatus;
+  items: FlashSaleItem[];
+};
+
+export type SaveFlashSaleBody = { name: string; startsAt: string; endsAt: string };
+
+/** GET /admin/products/variants?search= */
+export type VariantOption = {
+  id: string;
+  sku: string;
+  name: string;
+  productName: string;
+  thumbnailUrl: string | null;
+  price: number;
+  sellingPrice: number;
+  stock: number;
+};
+
+// ─── Coupon ────
+
+export type CouponAudience = "ALL" | "NEW_CUSTOMER";
+export type CouponStatus = "running" | "upcoming" | "ended" | "paused" | "used_up";
+
+export type AdminCoupon = {
+  id: string;
+  code: string;
+  description: string | null;
+  type: CouponType;
+  value: number;
+  minOrderValue: number;
+  maxDiscount: number | null;
+  /** null = không giới hạn */
+  usageLimit: number | null;
+  perUserLimit: number;
+  usedCount: number;
+  audience: CouponAudience;
+  startsAt: string;
+  endsAt: string;
+  isActive: boolean;
+  status: CouponStatus;
+};
+
+export type CouponFilter = Exclude<CouponStatus, "used_up"> | "all";
+
+export type AdminCouponList = Paginated<AdminCoupon> & {
+  stats: { total: number; running: number; usedThisMonth: number; totalDiscount: number };
+};
+
+export type AdminCouponListParams = AdminListParams & { status?: CouponFilter };
+
+export type SaveCouponBody = Pick<
+  AdminCoupon,
+  | "code"
+  | "type"
+  | "value"
+  | "minOrderValue"
+  | "maxDiscount"
+  | "usageLimit"
+  | "perUserLimit"
+  | "audience"
+> & {
+  description: string;
+  /** "yyyy-MM-dd", áp dụng hết ngày kết thúc */
+  startDate: string;
+  endDate: string;
+};
+
+// ─── Người dùng ────
+
+export type UserGroup = "all" | "staff" | "customer" | "locked";
+
+export type AdminUser = {
+  id: string;
+  email: string;
+  role: Role;
+  isActive: boolean;
+  isVerified: boolean;
+  createdAt: string;
+  name: string | null;
+  phone: string | null;
+  avatarUrl: string | null;
+  /** Chỉ tính đơn đã giao thành công */
+  orderCount: number;
+  totalSpent: number;
+};
+
+export type AdminUserList = {
+  items: AdminUser[];
+  pagination: Pagination;
+  stats: { all: number; staff: number; customer: number; locked: number; newThisMonth: number };
+};
+
+export type AdminUserListParams = AdminListParams & { group?: UserGroup };
+export type UpdateUserBody = { name: string; phone: string; role: Role };
+export type CreateUserBody = UpdateUserBody & { email: string; password: string };

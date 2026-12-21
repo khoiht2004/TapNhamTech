@@ -7,16 +7,16 @@ import { cloudinary } from "@src/lib/cloudinary.js";
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_FILE_SIZE = 3 * 1024 * 1024; // 3MB
 
-const storage = new CloudinaryStorage({
-  cloudinary,
-  params: { folder: "user_avatar" } as Record<string, unknown>,
-});
-
-export const uploadCloud = multer({
-  storage,
-  limits: { fileSize: MAX_FILE_SIZE },
-  fileFilter: (_req, file, cb) => {
-    if (ALLOWED_MIME_TYPES.includes(file.mimetype)) return cb(null, true);
-    cb(AppError.badRequest(Messages.FILE_TYPE_INVALID));
-  },
-});
+/** Đẩy ảnh lên Cloudinary, mỗi loại 1 thư mục. Link ảnh nằm ở req.file.path */
+export const uploadImage = (folder: string) =>
+  multer({
+    storage: new CloudinaryStorage({
+      cloudinary,
+      params: { folder: `tap_nham_tech/${folder}` } as Record<string, unknown>,
+    }),
+    limits: { fileSize: MAX_FILE_SIZE },
+    fileFilter: (_req, file, cb) => {
+      if (ALLOWED_MIME_TYPES.includes(file.mimetype)) return cb(null, true);
+      cb(AppError.badRequest(Messages.FILE_TYPE_INVALID));
+    },
+  });

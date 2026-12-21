@@ -26,6 +26,10 @@ function findVariant(product: ProductDetail, wanted: Record<string, string>, cha
   );
 }
 
+/** Giá flash sale chỉ áp dụng cho số suất còn lại */
+const maxQuantityOf = ({ stock, flashSale }: ProductVariant) =>
+  Math.min(stock, MAX_QUANTITY_PER_ORDER, flashSale ? flashSale.quantity - flashSale.soldCount : Infinity);
+
 export function useProductDetail(slug: string) {
   const { data: product, isLoading, isError, error, refetch } = useGetProductQuery(slug);
   const { addToCart: addItem, isAdding } = useAddToCart();
@@ -42,7 +46,7 @@ export function useProductDetail(slug: string) {
     return product.variants.find((v) => v.id === id) ?? product.variants[0];
   }, [product, pickedId]);
 
-  const maxQuantity = Math.min(variant?.stock ?? 0, MAX_QUANTITY_PER_ORDER);
+  const maxQuantity = variant ? maxQuantityOf(variant) : 0;
 
   /** Giá trị nào của nhóm `code` còn ghép được với các lựa chọn hiện tại (để làm mờ lựa chọn không có) */
   const isOptionAvailable = (code: string, slugValue: string) => {
@@ -60,7 +64,7 @@ export function useProductDetail(slug: string) {
     if (!next) return;
     setPickedId(next.id);
     // Giữ số lượng trong giới hạn tồn kho của phiên bản mới
-    setQuantity((q) => Math.max(1, Math.min(q, next.stock, MAX_QUANTITY_PER_ORDER)));
+    setQuantity((q) => Math.max(1, Math.min(q, maxQuantityOf(next))));
   };
 
   const changeQuantity = (value: number) =>

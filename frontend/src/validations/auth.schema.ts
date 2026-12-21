@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const emailSchema = z
+export const emailSchema = z
   .string()
   .trim()
   .min(1, "Vui lòng nhập email")
@@ -11,7 +11,7 @@ export const phoneSchema = z
   .transform((v) => v.replace(/\s+/g, ""))
   .pipe(z.string().regex(/^0\d{9}$/, "Số điện thoại gồm 10 số, bắt đầu bằng 0"));
 
-const passwordSchema = z
+export const passwordSchema = z
   .string()
   .min(8, "Mật khẩu phải tối thiểu 8 ký tự")
   .refine(

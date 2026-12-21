@@ -5,7 +5,7 @@ import { CategoryView } from "./_components/category-view";
 
 export const metadata: Metadata = {
   title: "Danh mục sản phẩm",
-  description: "Lọc theo thương hiệu, dòng máy, cấu hình và khoảng giá. Hàng chính hãng tại Tạp Nham Tech.",
+  description: "Lọc theo thương hiệu, dòng máy, cấu hình và khoảng giá. Hàng chính hãng.",
 };
 
 /** slug + bộ lọc trên URL chỉ biết lúc request → đọc trong <Suspense> (cacheComponents, useSearchParams) */

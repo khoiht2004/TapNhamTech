@@ -29,7 +29,7 @@ export function getCommitments(specs: ProductDetail["specs"]): Commitment[] {
       icon: WrenchIcon,
       iconClass: "bg-secondary-container text-on-secondary-container",
       title: "Miễn phí lắp đặt & vệ sinh trọn đời",
-      text: "Hỗ trợ lắp đặt, cài đặt ban đầu và vệ sinh bụi định kỳ tại cửa hàng Tạp Nham Tech.",
+      text: "Hỗ trợ lắp đặt, cài đặt ban đầu và vệ sinh bụi định kỳ tại cửa hàng.",
     },
     {
       icon: TruckIcon,

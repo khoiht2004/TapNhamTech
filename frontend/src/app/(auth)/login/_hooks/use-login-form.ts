@@ -17,7 +17,7 @@ export function useLoginForm() {
 
   const form = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "khachhang1@gmail.com", password: "TapNham@123", remember: true },
+    defaultValues: { email: "", password: "", remember: true },
   });
 
   const onSubmit = form.handleSubmit(async ({ email, password, remember }) => {
@@ -27,7 +27,7 @@ export function useLoginForm() {
       // Bỏ user cũ trong cache, lấy lại /auth/me bằng token mới
       dispatch(authService.util.invalidateTags(["User"]));
       toast.success("Đăng nhập thành công");
-      router.replace(getRedirectPath());
+      router.replace(getRedirectPath(data.role));
     } catch (error) {
       toast.error(getErrorMessage(error, "Đăng nhập thất bại"));
       // Tài khoản chưa xác thực email → sang trang nhập OTP

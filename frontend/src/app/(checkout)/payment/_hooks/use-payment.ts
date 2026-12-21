@@ -17,9 +17,12 @@ import { useDelivery } from "./use-delivery";
 export function usePayment() {
   const router = useRouter();
   const { user } = useCurrentUser();
-  const { items, changeBuyNowQuantity } = useCheckoutSource();
+  const { items, changeBuyNowQuantity, initialCoupon } = useCheckoutSource();
   const delivery = useDelivery();
-  const [couponCode, setCouponCode] = useState("");
+  // Next giữ lại state của trang cũ → gắn mã với ?coupon= đang mở, vào bằng mã khác thì lấy mã mới
+  const [coupon, setCoupon] = useState({ source: initialCoupon, code: initialCoupon });
+  const couponCode = coupon.source === initialCoupon ? coupon.code : initialCoupon;
+  const setCouponCode = (code: string) => setCoupon({ source: initialCoupon, code });
 
   const form = useForm<PaymentForm>({
     resolver: zodResolver(delivery.method === "HOME" ? homeDeliverySchema : storePickupSchema),
@@ -103,6 +106,7 @@ export function usePayment() {
     coupons: coupons ?? [],
     couponCode,
     setCouponCode,
+    couponSource: initialCoupon,
     placeOrder,
     isPlacing,
     blockedReason,

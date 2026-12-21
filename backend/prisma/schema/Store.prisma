@@ -1,0 +1,34 @@
+// Thông tin chung hiển thị ở header, footer, email. Chỉ có đúng 1 dòng (id = 1, tạo sẵn trong migration)
+model StoreSetting {
+  id               Int      @id @default(1) @db.UnsignedInt
+  name             String   @db.VarChar(100)
+  // Tên viết tắt: tiêu đề và breadcrumb trang quản trị
+  shortName        String   @default("TNT") @map("short_name") @db.VarChar(20)
+  tagline          String   @db.VarChar(150)
+  email            String   @db.VarChar(150)
+  salesHotline     String   @map("sales_hotline") @db.VarChar(20)
+  supportHotline   String   @map("support_hotline") @db.VarChar(20)
+  complaintHotline String   @map("complaint_hotline") @db.VarChar(20)
+  openingHours     String   @map("opening_hours") @db.VarChar(100)
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@map("store_settings")
+}
+
+// Cửa hàng cho khách đến mua / nhận hàng. Đơn hàng lưu snapshot tên + địa chỉ nên sửa ở đây không ảnh hưởng đơn cũ
+model Store {
+  id           Int      @id @default(autoincrement()) @db.UnsignedInt
+  publicId     String   @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
+  name         String   @db.VarChar(100)
+  street       String   @db.VarChar(255)
+  ward         String   @db.VarChar(100)
+  province     String   @db.VarChar(100)
+  // Mã để chọn lại đúng dropdown khi sửa
+  wardCode     String?  @map("ward_code") @db.VarChar(10)
+  provinceCode String?  @map("province_code") @db.VarChar(10)
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("stores")
+}

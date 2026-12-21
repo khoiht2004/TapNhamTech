@@ -1,12 +1,14 @@
+import { useEffect, useEffectEvent } from "react";
 import { useCountdown } from "@/hooks/use-countdown";
 
-/** Khung giờ vàng kết thúc lúc 23:59:59 mỗi ngày */
-const endOfToday = (now: number) => {
-  const end = new Date(now);
-  end.setHours(23, 59, 59, 999);
-  return end.getTime();
-};
+/** Đếm tới lúc đợt sale kết thúc, hết giờ thì tải lại trang chủ để về giá thường */
+export function useFlashSaleCountdown(endsAt: string, onEnd: () => void) {
+  const countdown = useCountdown(() => Date.parse(endsAt));
+  const handleEnd = useEffectEvent(onEnd);
 
-export function useFlashSaleCountdown() {
-  return useCountdown(endOfToday);
+  useEffect(() => {
+    if (countdown.isEnded) handleEnd();
+  }, [countdown.isEnded]);
+
+  return countdown;
 }

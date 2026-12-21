@@ -14,6 +14,9 @@ export type ListProductsQuery = Partial<
 export type SimilarProductsQuery = z.infer<typeof similarProductsQuerySchema>;
 export type ListReviewsQuery = z.infer<typeof listReviewsQuerySchema>;
 
+/** null = không bán theo giá flash sale */
+export type FlashSaleProgress = { soldCount: number; quantity: number };
+
 type NameSlug = { name: string; slug: string };
 
 export type ProductOption = {
@@ -31,6 +34,7 @@ export type ProductVariantItem = {
   /** null = không giảm */
   salePrice: number | null;
   stock: number;
+  flashSale: FlashSaleProgress | null;
   /** code thuộc tính → slug giá trị, vd { storage: "256gb", color: "den" } */
   options: Record<string, string>;
 };
@@ -108,6 +112,7 @@ export type ProductCard = {
   salePrice: number | null;
   discountPercent: number;
   inStock: boolean;
+  flashSale: FlashSaleProgress | null;
   variantCount: number;
   /** 2–3 thông số nổi bật: "A20 Pro · 6.3 inches · 256 GB" */
   highlights: string[];
@@ -142,7 +147,7 @@ export type HomeSection = {
 };
 
 export type HomeData = {
-  flashSale: ProductCard[];
+  flashSale: { name: string; endsAt: string; products: ProductCard[] } | null;
   newArrivals: ProductCard[];
   sections: HomeSection[];
 };

@@ -1,11 +1,13 @@
 import { randomInt } from "node:crypto";
 import type { OrderStatus, Prisma } from "@generated/prisma/client.js";
-import { FREE_SHIPPING_FROM, Messages, SHIPPING_FEE, STORES } from "@src/constants/index.js";
+import { FREE_SHIPPING_FROM, Messages, SHIPPING_FEE } from "@src/constants/index.js";
 import { AppError } from "@src/errors/app-error.js";
 import { prisma } from "@src/lib/prisma.js";
 import { cartService } from "@src/modules/cart/cart.service.js";
 import { lineVariantSelect, toLine } from "@src/modules/cart/purchase-line.js";
+import { resolvePrice } from "@src/modules/pricing/variant-price.js";
 import { couponService } from "./coupon.service.js";
+import { releaseOrder } from "./release-order.js";
 import type { CreateOrderDto, ListOrdersQuery, PreviewOrderDto } from "./order.schema.js";
 
 type Db = Prisma.TransactionClient;
@@ -18,7 +20,7 @@ const STATUS_GROUPS = {
   cancelled: ["CANCELLED", "RETURNED"],
 } satisfies Record<Exclude<ListOrdersQuery["status"], "all">, OrderStatus[]>;
 
-const orderSelect = {
+export const orderSelect = {
   publicId: true,
   code: true,
   status: true,
@@ -53,7 +55,7 @@ const orderSelect = {
   payments: { orderBy: { id: "desc" }, take: 1, select: { method: true, status: true } },
 } satisfies Prisma.OrderSelect;
 
-function toOrder(order: Prisma.OrderGetPayload<{ select: typeof orderSelect }>) {
+export function toOrder(order: Prisma.OrderGetPayload<{ select: typeof orderSelect }>) {
   const { publicId, items, payments, subtotal, discountAmount, shippingFee, total, ...rest } = order;
   return {
     id: publicId,
@@ -111,6 +113,18 @@ class OrderService {
           if (count === 0) throw AppError.conflict(`"${variant.product.name}" không còn đủ hàng`);
         }
 
+        // Giữ suất flash sale, cũng có điều kiện như trừ kho
+        const flashLines = quote.lines
+          .flatMap((l) => (l.flash ? [{ ...l, flash: l.flash }] : []))
+          .sort((a, b) => a.flash.id - b.flash.id);
+        for (const { variant, quantity, flash } of flashLines) {
+          const { count } = await tx.flashSaleItem.updateMany({
+            where: { id: flash.id, soldCount: { lte: flash.quantity - quantity } },
+            data: { soldCount: { increment: quantity } },
+          });
+          if (count === 0) throw AppError.conflict(`"${variant.product.name}" không còn đủ suất flash sale`);
+        }
+
         if (quote.coupon) {
           const { id, usageLimit } = quote.coupon;
           const { count } = await tx.coupon.updateMany({
@@ -118,6 +132,8 @@ class OrderService {
             data: { usedCount: { increment: 1 } },
           });
           if (count === 0) throw AppError.conflict(Messages.COUPON_USED_UP);
+          // Mã gõ tay cũng vào kho: hủy đơn thì khách vẫn thấy mã để dùng lại
+          await tx.userCoupon.createMany({ data: [{ userId, couponId: id }], skipDuplicates: true });
         }
 
         const order = await tx.order.create({
@@ -137,13 +153,14 @@ class OrderService {
               couponUsage: { create: { couponId: quote.coupon.id, userId } },
             }),
             items: {
-              create: quote.lines.map(({ variant, quantity }) => ({
+              create: quote.lines.map(({ variant, quantity, unitPrice, flash }) => ({
                 variantId: variant.id,
                 productName: variant.product.name,
                 variantName: variant.name,
                 sku: variant.sku,
                 imageUrl: variant.product.thumbnailUrl,
-                unitPrice: variant.salePrice ?? variant.price,
+                unitPrice,
+                flashSaleItemId: flash?.id ?? null,
                 quantity,
               })),
             },
@@ -228,7 +245,7 @@ class OrderService {
     await prisma.$transaction(async (tx) => {
       const order = await tx.order.findFirst({
         where: { publicId, userId },
-        select: { id: true, couponId: true, items: { select: { variantId: true, quantity: true } } },
+        select: { id: true },
       });
       if (!order) throw AppError.notFound(Messages.ORDER_NOT_FOUND);
 
@@ -239,19 +256,7 @@ class OrderService {
       });
       if (count === 0) throw AppError.conflict(Messages.ORDER_CANNOT_CANCEL);
 
-      for (const { variantId, quantity } of [...order.items].sort((a, b) => (a.variantId ?? 0) - (b.variantId ?? 0))) {
-        if (variantId === null) continue;
-        await tx.productVariant.update({ where: { id: variantId }, data: { stock: { increment: quantity } } });
-      }
-
-      const { count: usages } = await tx.couponUsage.deleteMany({ where: { orderId: order.id } });
-      if (usages && order.couponId) {
-        await tx.coupon.updateMany({
-          where: { id: order.couponId, usedCount: { gt: 0 } },
-          data: { usedCount: { decrement: 1 } },
-        });
-      }
-      await tx.payment.updateMany({ where: { orderId: order.id, status: "PENDING" }, data: { status: "FAILED" } });
+      await releaseOrder(tx, order.id);
       await tx.orderStatusHistory.create({
         data: {
           orderId: order.id,
@@ -292,8 +297,12 @@ class OrderService {
 
   /** Nguồn duy nhất tính tiền: trang thanh toán và lúc tạo đơn đều đi qua đây */
   private async quote(db: Db, userId: number, { items, couponCode, deliveryMethod }: PreviewOrderDto) {
-    const lines = items ? await this.linesFromItems(db, items) : await this.linesFromCart(db, userId);
-    const subtotal = lines.reduce((sum, l) => sum + Number(l.variant.salePrice ?? l.variant.price) * l.quantity, 0);
+    const rawLines = items ? await this.linesFromItems(db, items) : await this.linesFromCart(db, userId);
+    const lines = rawLines.map((l) => {
+      const { unitPrice, flash } = resolvePrice(l.variant);
+      return { ...l, unitPrice, flash };
+    });
+    const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
     const shippingFee =
       lines.length === 0 || deliveryMethod === "STORE" || subtotal >= FREE_SHIPPING_FROM ? 0 : SHIPPING_FEE;
 
@@ -314,7 +323,7 @@ class OrderService {
     const items = await db.cartItem.findMany({
       where: { cart: { userId } },
       orderBy: { id: "desc" },
-      select: { publicId: true, quantity: true, variant: { select: lineVariantSelect } },
+      select: { publicId: true, quantity: true, variant: { select: lineVariantSelect() } },
     });
     return items.map((i) => ({ cartItemId: i.publicId as string | null, variant: i.variant, quantity: i.quantity }));
   }
@@ -322,7 +331,7 @@ class OrderService {
   private async linesFromItems(db: Db, items: NonNullable<PreviewOrderDto["items"]>) {
     const variants = await db.productVariant.findMany({
       where: { publicId: { in: items.map((i) => i.variantId) } },
-      select: lineVariantSelect,
+      select: lineVariantSelect(),
     });
     return items.map(({ variantId, quantity }) => {
       const variant = variants.find((v) => v.publicId === variantId);
@@ -333,7 +342,10 @@ class OrderService {
 
   private async resolveDestination(db: Db, userId: number, dto: CreateOrderDto) {
     if (dto.deliveryMethod === "STORE") {
-      const store = STORES.find((s) => s.id === dto.storeId);
+      const store = await db.store.findFirst({
+        where: { publicId: dto.storeId, isActive: true },
+        select: { name: true, street: true, ward: true, province: true },
+      });
       if (!store) throw AppError.badRequest(Messages.STORE_INVALID);
       const { name, street, ward, province } = store;
       return { recipientName: dto.recipientName, phone: dto.phone, storeName: name, street, ward, province };

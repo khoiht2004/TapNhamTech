@@ -7,9 +7,11 @@ import { FormField } from "@/components/form/form-field";
 import { PasswordField } from "@/components/form/password-field";
 import { SubmitButton } from "@/components/form/submit-button";
 import { routes } from "@/config/routes";
+import { useStoreInfo } from "@/hooks/use-store-info";
 import { useRegisterForm } from "../_hooks/use-register-form";
 
 export function RegisterForm() {
+  const { name: storeName } = useStoreInfo();
   const { form, onSubmit, isLoading } = useRegisterForm();
   const { register, control, formState } = form;
   const { errors } = formState;
@@ -64,7 +66,7 @@ export function RegisterForm() {
         <CheckboxField
           control={control}
           name="agreeTerms"
-          label="Tôi đồng ý với Điều khoản dịch vụ & Chính sách bảo mật của Tạp Nham Tech"
+          label={`Tôi đồng ý với Điều khoản dịch vụ & Chính sách bảo mật của ${storeName}`}
         />
         <SubmitButton isLoading={isLoading}>Đăng ký</SubmitButton>
       </form>

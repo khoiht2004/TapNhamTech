@@ -1,16 +1,14 @@
 "use client";
 
 import { Loader2Icon } from "lucide-react";
+import { OrderTimeline } from "@/components/order/order-timeline";
 import { OrderTotals } from "@/components/order/order-totals";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ORDER_STATUS, PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from "@/config/order-status";
-import { cn } from "@/lib/utils";
-import type { OrderDetail } from "@/types";
+import { PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from "@/config/order-status";
 import { formatAddress } from "@/utils/address";
-import { formatTime, formatVN } from "@/utils/date";
 import { useOrderDetail } from "../_hooks/use-order-detail";
-import { OrderItems } from "./order-items";
+import { OrderItems } from "@/components/order/order-items";
 
 export function OrderDetailDialog({ orderId, onClose }: { orderId: string | null; onClose: () => void }) {
   const { order, isError, retry } = useOrderDetail(orderId);
@@ -69,33 +67,5 @@ export function OrderDetailDialog({ orderId, onClose }: { orderId: string | null
         )}
       </DialogContent>
     </Dialog>
-  );
-}
-
-function OrderTimeline({ history }: { history: OrderDetail["history"] }) {
-  return (
-    <ol className="flex flex-col">
-      {history.map((step, i) => {
-        const isLatest = i === history.length - 1;
-        return (
-          <li key={step.id} className="relative flex gap-3 pb-4 last:pb-0">
-            {!isLatest && <span className="absolute top-4 bottom-0 left-1.25 w-px bg-outline-variant" aria-hidden />}
-            <span
-              className={cn("mt-1.5 size-2.75 shrink-0 rounded-full", isLatest ? "bg-primary" : "bg-outline-variant")}
-              aria-hidden
-            />
-            <div>
-              <p className={cn("text-sm", isLatest && "font-semibold")}>{ORDER_STATUS[step.status].label}</p>
-              <p className="text-xs text-on-surface-variant">
-                <time dateTime={step.createdAt} className="tabular-nums">
-                  {formatVN(step.createdAt)} {formatTime(step.createdAt)}
-                </time>
-                {step.note && ` · ${step.note}`}
-              </p>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
   );
 }

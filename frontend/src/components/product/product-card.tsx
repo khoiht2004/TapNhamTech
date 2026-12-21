@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { useAddToCart } from "@/hooks/use-add-to-cart";
 import { cn } from "@/lib/utils";
+import { FlashSaleProgress } from "./flash-sale-progress";
 import type { ProductCard as Product } from "@/types";
 
 type ProductCardProps = {
@@ -56,6 +57,7 @@ export function ProductCard({ product, buttonStyle = "soft", priority = false }:
         </header>
 
         <PriceTag price={product.price} salePrice={product.salePrice} />
+        {product.flashSale && <FlashSaleProgress progress={product.flashSale} />}
 
         {product.rating.count > 0 && (
           <p className="flex items-center gap-1 text-xs text-on-surface-variant">
@@ -76,7 +78,7 @@ export function ProductCard({ product, buttonStyle = "soft", priority = false }:
             "border-outline-variant bg-surface-low text-primary hover:bg-primary hover:text-on-primary",
         )}
       >
-        <ShoppingCartIcon aria-hidden />
+        <ShoppingCartIcon className="max-sm:hidden" aria-hidden />
         {product.inStock ? "Thêm vào giỏ" : "Hết hàng"}
       </Button>
     </article>

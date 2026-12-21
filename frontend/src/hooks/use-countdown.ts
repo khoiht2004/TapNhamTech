@@ -19,8 +19,9 @@ export function useCountdown(getTarget: (now: number) => number) {
   );
 
   if (remaining === null) return { label: "--:--:--", isEnded: false };
-  const h = Math.floor(remaining / 3600);
+  const days = Math.floor(remaining / 86_400);
+  const h = Math.floor((remaining % 86_400) / 3600);
   const m = Math.floor((remaining % 3600) / 60);
   const s = remaining % 60;
-  return { label: `${pad(h)} : ${pad(m)} : ${pad(s)}`, isEnded: remaining === 0 };
+  return { label: `${days > 0 ? `${days} ngày ` : ""}${pad(h)} : ${pad(m)} : ${pad(s)}`, isEnded: remaining === 0 };
 }

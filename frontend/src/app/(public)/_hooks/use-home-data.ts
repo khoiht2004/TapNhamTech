@@ -10,7 +10,7 @@ export function useHomeData() {
   return {
     categories: categories.data ?? [],
     isCategoriesLoading: categories.isLoading,
-    flashSale: home.data?.flashSale ?? [],
+    flashSale: home.data?.flashSale ?? null,
     newArrivals: home.data?.newArrivals ?? [],
     sections,
     isHomeLoading: home.isLoading,

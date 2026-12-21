@@ -34,7 +34,7 @@ export const orderService = apiSlice.injectEndpoints({
       query: (body) => ({ url: "/orders", method: "POST", body }),
       transformResponse: unwrapData<{ id: string; code: string }>,
       // Không invalidate "Checkout": trang thanh toán sẽ nháy "đơn trống" trước khi chuyển trang
-      invalidatesTags: (result) => (result ? ["Order", "Cart"] : []),
+      invalidatesTags: (result) => (result ? ["Order", "Cart", "Coupon"] : []),
     }),
     getOrders: builder.query<OrderList, ByUser<OrderListParams>>({
       query: ({ params }) => ({ url: "/orders", params }),

@@ -4,3 +4,6 @@ export type * from "./cart";
 export type * from "./catalog";
 export type * from "./address";
 export type * from "./order";
+export type * from "./coupon";
+export type * from "./store";
+export type * from "./admin";

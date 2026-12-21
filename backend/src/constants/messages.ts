@@ -45,7 +45,29 @@ export const Messages = {
   COUPON_NOT_STARTED: "Mã giảm giá chưa bắt đầu",
   COUPON_EXPIRED: "Mã giảm giá đã hết hạn",
   COUPON_USED_UP: "Mã giảm giá đã hết lượt sử dụng",
+  COUPON_NEW_CUSTOMER_ONLY: "Mã này chỉ dành cho khách đặt đơn đầu tiên",
+  COUPON_PAUSED: "Mã giảm giá đang tạm dừng",
+  COUPON_ALREADY_SAVED: "Mã này đã có trong kho của bạn",
   COUPON_USER_LIMIT: "Bạn đã dùng hết lượt của mã này",
+
+  // Quản trị
+  BRAND_NOT_FOUND: "Không tìm thấy thương hiệu",
+  CATEGORY_PARENT_INVALID: "Danh mục cha không hợp lệ, chỉ hỗ trợ 2 cấp danh mục",
+  SKU_EXISTS: "Mã SKU đã tồn tại",
+  VARIANT_NOT_FOUND: "Không tìm thấy phiên bản sản phẩm",
+  STOCK_INVALID: "Tồn kho vừa thay đổi do có đơn mới, vui lòng tải lại trang rồi sửa",
+  ORDER_STATUS_INVALID: "Không thể chuyển đơn sang trạng thái này, vui lòng tải lại trang",
+  FLASH_SALE_NOT_FOUND: "Không tìm thấy đợt flash sale",
+  FLASH_SALE_ITEM_NOT_FOUND: "Sản phẩm không còn trong đợt flash sale",
+  FLASH_SALE_ITEM_EXISTS: "Phiên bản này đã có trong đợt, hãy sửa dòng có sẵn",
+  FLASH_SALE_PRICE_INVALID: "Giá flash sale phải thấp hơn giá đang bán",
+  FLASH_SALE_STOCK_INVALID: "Số suất vượt quá tồn kho",
+  FLASH_SALE_QUANTITY_INVALID: "Số suất không được ít hơn số đã bán",
+  COUPON_NOT_FOUND: "Không tìm thấy coupon",
+  COUPON_CODE_EXISTS: "Mã coupon đã tồn tại",
+  COUPON_CODE_LOCKED: "Mã đã có người dùng, không đổi được tên mã",
+  STORE_NOT_FOUND: "Không tìm thấy cửa hàng",
+  SELF_UPDATE_FORBIDDEN: "Không thể tự khóa hoặc tự đổi vai trò của chính mình",
 
   // Success
   REGISTER_SUCCESS: "Đăng ký thành công, vui lòng xác thực email",
@@ -54,6 +76,7 @@ export const Messages = {
   CHANGE_PASSWORD_SUCCESS: "Đổi mật khẩu thành công",
 
   // Upload
+  FILE_REQUIRED: "Vui lòng chọn ảnh",
   FILE_TOO_LARGE: "Kích thước file vượt quá 3MB",
   FILE_TYPE_INVALID: "Loại file không hợp lệ, chỉ chấp nhận jpeg, png, webp",
 } as const;

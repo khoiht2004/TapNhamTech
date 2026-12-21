@@ -11,10 +11,38 @@ import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { useLoginForm } from "../_hooks/use-login-form";
 
+const DEMO_ACCOUNTS = [
+  {
+    label: "Quản trị viên",
+    email: "admin@tapnhamtech.vn",
+    password: "TapNham@123",
+  },
+  {
+    label: "Nhân viên 1",
+    email: "nhanvien1@tapnhamtech.vn",
+    password: "TapNham@123",
+  },
+  {
+    label: "Khách 1",
+    email: "khachhang1@gmail.com",
+    password: "TapNham@123",
+  },
+  {
+    label: "Khách 2",
+    email: "khachhang2@gmail.com",
+    password: "TapNham@123",
+  },
+];
+
 export function LoginForm() {
   const { form, onSubmit, isLoading, notifyComingSoon } = useLoginForm();
-  const { register, control, formState } = form;
+  const { register, control, formState, setValue } = form;
   const { errors } = formState;
+
+  const handleQuickFill = (email: string, password: string) => {
+    setValue("email", email, { shouldValidate: true, shouldDirty: true });
+    setValue("password", password, { shouldValidate: true, shouldDirty: true });
+  };
 
   return (
     <>
@@ -70,6 +98,30 @@ export function LoginForm() {
           Đăng ký ngay
         </Link>
       </p>
+
+      {/* Quick fill account - for testing */}
+      <div className="border-border mt-4 flex flex-col justify-center space-y-2 border-t pt-4">
+        <p className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
+          Tài khoản dùng thử
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          {DEMO_ACCOUNTS.map((acc) => (
+            <button
+              key={acc.email}
+              type="button"
+              onClick={() => handleQuickFill(acc.email, acc.password)}
+              className="border-border bg-muted/50 hover:border-primary hover:bg-primary/5 flex cursor-pointer flex-col items-start rounded-xl border p-2.5 text-left text-xs font-medium transition-all"
+            >
+              <span className="text-foreground w-full truncate font-semibold">
+                {acc.label}
+              </span>
+              <span className="text-muted-foreground text-[10px]">
+                {acc.email}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
     </>
   );
 }

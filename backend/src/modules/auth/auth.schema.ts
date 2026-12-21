@@ -1,12 +1,12 @@
 import { z } from "zod";
 
-const emailSchema = z
+export const emailSchema = z
   .string({ error: "Email là bắt buộc" })
   .trim()
   .toLowerCase()
   .pipe(z.email("Email không đúng định dạng"));
 
-const passwordSchema = z
+export const passwordSchema = z
   .string({ error: "Mật khẩu là bắt buộc" })
   .min(8, "Mật khẩu phải tối thiểu 8 ký tự")
   .refine(

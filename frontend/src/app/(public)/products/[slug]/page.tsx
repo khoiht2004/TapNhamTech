@@ -5,7 +5,7 @@ import { ProductDetail } from "./_components/product-detail";
 
 export const metadata: Metadata = {
   title: "Chi tiết sản phẩm",
-  description: "Giá, phiên bản, thông số kỹ thuật và đánh giá thật từ khách đã mua tại Tạp Nham Tech.",
+  description: "Giá, phiên bản, thông số kỹ thuật và đánh giá thật từ khách đã mua.",
 };
 
 /**

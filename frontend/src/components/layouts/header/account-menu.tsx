@@ -8,6 +8,7 @@ import {
   LogOutIcon,
   MapPinIcon,
   ShieldCheckIcon,
+  TicketPercentIcon,
   TruckIcon,
   UserCogIcon,
   UserIcon,
@@ -24,6 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ROLE_LABEL } from "@/config/admin-status";
 import { routes } from "@/config/routes";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useIsHydrated } from "@/hooks/use-is-hydrated";
@@ -35,6 +37,7 @@ type MenuLink = { label: string; icon: LucideIcon; href?: string };
 const MENU_LINKS: MenuLink[] = [
   { label: "Hồ sơ & Bảo mật", icon: UserCogIcon, href: routes.profile },
   { label: "Đơn hàng của tôi", icon: TruckIcon, href: routes.profileOrders },
+  { label: "Kho coupon của tôi", icon: TicketPercentIcon, href: routes.profileCoupons },
   { label: "Sổ địa chỉ nhận hàng", icon: MapPinIcon, href: routes.profileAddresses },
   { label: "Tra cứu bảo hành", icon: WrenchIcon },
 ];
@@ -86,14 +89,16 @@ export function AccountMenu() {
           {isStaff && (
             <>
               <DropdownMenuSeparator className="my-1" />
-              <DropdownMenuItem disabled className="justify-between px-3 py-2">
+              <DropdownMenuItem asChild className="cursor-pointer justify-between px-3 py-2">
+                <Link href={routes.admin}>
                 <span className="flex items-center gap-2.5">
                   <ShieldCheckIcon className="size-4.5 text-tnt-secondary" aria-hidden />
-                  <span className="typo-label-lg">Cổng quản trị</span>
+                  <span className="typo-label-lg">Trang quản trị</span>
                 </span>
                 <span className="rounded-sm bg-secondary-container px-2 py-0.5 text-[11px] font-medium text-on-secondary-container">
-                  {user.role === "ADMIN" ? "Quản trị viên" : "Nhân viên"}
+                  {ROLE_LABEL[user.role]}
                 </span>
+                </Link>
               </DropdownMenuItem>
             </>
           )}

@@ -2,6 +2,7 @@ import type { Prisma } from "@generated/prisma/client.js";
 import { MAX_ADDRESSES_PER_USER, Messages } from "@src/constants/index.js";
 import { AppError } from "@src/errors/app-error.js";
 import { prisma } from "@src/lib/prisma.js";
+import { locationService } from "@src/modules/location/location.service.js";
 import type { SaveAddressDto } from "./address.types.js";
 
 const addressSelect = {
@@ -33,7 +34,7 @@ class AddressService {
   }
 
   async create(userId: number, dto: SaveAddressDto) {
-    const location = await this.resolveLocation(dto);
+    const location = await locationService.resolve(dto);
     const count = await prisma.address.count({ where: { userId } });
     if (count >= MAX_ADDRESSES_PER_USER) throw AppError.badRequest(Messages.ADDRESS_LIMIT);
 
@@ -51,7 +52,7 @@ class AddressService {
 
   async update(userId: number, publicId: string, dto: SaveAddressDto) {
     const current = await this.findOwned(userId, publicId);
-    const location = await this.resolveLocation(dto);
+    const location = await locationService.resolve(dto);
     // Không cho bỏ mặc định ở đây (sẽ không còn địa chỉ mặc định nào), chỉ chuyển sang địa chỉ khác
     const isDefault = dto.isDefault || current.isDefault;
 
@@ -94,16 +95,6 @@ class AddressService {
     });
     if (!address) throw AppError.notFound(Messages.ADDRESS_NOT_FOUND);
     return address;
-  }
-
-  /** Tên tỉnh/phường lấy từ danh mục, không tin tên client gửi */
-  private async resolveLocation({ provinceCode, wardCode }: SaveAddressDto) {
-    const ward = await prisma.ward.findFirst({
-      where: { code: wardCode, provinceCode },
-      select: { name: true, province: { select: { name: true } } },
-    });
-    if (!ward) throw AppError.badRequest(Messages.LOCATION_INVALID);
-    return { ward: ward.name, province: ward.province.name };
   }
 }
 

@@ -1,12 +1,9 @@
-import { HeadsetIcon, MailIcon, PhoneIcon, WrenchIcon } from "lucide-react";
-import { BrandLogo } from "@/components/common/brand-logo";
+import { BanknoteIcon, LandmarkIcon } from "lucide-react";
+import { FooterCategories } from "./footer-links";
+import { FooterSection } from "./footer-section";
+import { MoitBadge } from "./moit-badge";
+import { StoreContact, StoreHotlines } from "./store-contact";
 import { TrustBar } from "./trust-bar";
-
-const HOTLINES = [
-  { icon: PhoneIcon, label: "Gọi mua hàng", phone: "1800 6868" },
-  { icon: WrenchIcon, label: "Kỹ thuật & bảo hành", phone: "1800 6869" },
-  { icon: HeadsetIcon, label: "Khiếu nại", phone: "1800 6870" },
-];
 
 const POLICIES = [
   "Chính sách bảo hành",
@@ -15,56 +12,53 @@ const POLICIES = [
   "Chính sách bảo mật thông tin",
 ];
 
-const PAYMENTS = ["VNPay QR", "MoMo", "Visa/Master", "COD"];
+/** Khớp với 2 phương thức ở trang thanh toán */
+const PAYMENTS = [
+  { icon: BanknoteIcon, label: "Tiền mặt khi nhận hàng (COD)" },
+  { icon: LandmarkIcon, label: "Chuyển khoản ngân hàng" },
+];
 
 export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-outline-variant bg-surface-lowest">
       <TrustBar />
-      <div className="container-page grid gap-8 py-8 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex flex-col gap-3">
-          <BrandLogo />
-          <p className="text-xs text-balance text-on-surface-variant">
-            Cửa hàng: 268 Lý Thường Kiệt, Phường Diên Hồng, TP.HCM
-          </p>
-          <a
-            href="mailto:hotro@tapnhamtech.vn"
-            className="flex items-center gap-1.5 text-xs text-on-surface-variant hover:text-primary"
-          >
-            <MailIcon className="size-4 text-primary" aria-hidden />
-            hotro@tapnhamtech.vn
-          </a>
-        </div>
 
-        <div className="flex flex-col gap-2">
-          <h3 className="typo-title-sm text-on-surface">Tổng đài hỗ trợ miễn phí</h3>
-          {HOTLINES.map(({ icon: Icon, label, phone }) => (
-            <p key={label} className="flex items-center gap-1.5 text-xs text-on-surface-variant">
-              <Icon className="size-4 text-primary" aria-hidden />
-              {label}: <strong className="text-on-surface tabular-nums">{phone}</strong>
-            </p>
-          ))}
+      <div className="container-page grid gap-x-8 gap-y-8 py-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1.1fr_1.1fr_1.1fr]">
+        <StoreContact />
+        <StoreHotlines />
+        <FooterCategories />
+        <div className="flex flex-col gap-6 sm:max-lg:col-span-2 sm:max-lg:grid sm:max-lg:grid-cols-2 sm:max-lg:gap-8">
+          <FooterSection title="Chính sách & dịch vụ">
+            <ul className="flex flex-col gap-2.5 text-sm text-on-surface-variant">
+              {POLICIES.map((policy) => (
+                <li key={policy}>{policy}</li>
+              ))}
+            </ul>
+          </FooterSection>
         </div>
+      </div>
 
-        <div className="flex flex-col gap-2">
-          <h3 className="typo-title-sm text-on-surface">Chính sách &amp; dịch vụ</h3>
-          {POLICIES.map((policy) => (
-            <span key={policy} className="text-xs text-on-surface-variant">
-              {policy}
-            </span>
-          ))}
+      <div className="border-t border-outline-variant">
+        <div className="container-page flex flex-col gap-6 py-6 md:flex-row md:items-center md:justify-between md:gap-16">
+          <FooterSection title="Phương thức thanh toán">
+            <ul className="flex flex-wrap gap-2">
+              {PAYMENTS.map(({ icon: Icon, label }) => (
+                <li
+                  key={label}
+                  className="flex items-center gap-2 rounded-sm bg-surface-container px-3 py-2 typo-label-md text-on-surface"
+                >
+                  <Icon className="size-4 shrink-0 text-primary" aria-hidden />
+                  {label}
+                </li>
+              ))}
+            </ul>
+          </FooterSection>
+          <MoitBadge />
         </div>
+      </div>
 
-        <div className="flex flex-col gap-3">
-          <h3 className="typo-title-sm text-on-surface">Thanh toán</h3>
-          <div className="flex flex-wrap gap-1.5">
-            {PAYMENTS.map((method) => (
-              <span key={method} className="rounded-sm bg-surface-container px-2 py-1 typo-label-md">
-                {method}
-              </span>
-            ))}
-          </div>
-        </div>
+      <div className="bg-primary text-on-primary">
+        <p className="container-page py-4 pr-20 text-xs">© Đây là dự án cá nhân, không nhằm thu lợi nhuận từ người dùng.</p>
       </div>
     </footer>
   );

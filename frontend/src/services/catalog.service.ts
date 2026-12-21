@@ -17,10 +17,12 @@ export const catalogService = apiSlice.injectEndpoints({
     getCategories: builder.query<CategoryNode[], void>({
       query: () => "/categories",
       transformResponse: unwrapData<CategoryNode[]>,
+      providesTags: ["Catalog"],
     }),
     getCategory: builder.query<CategoryDetail, string>({
       query: (slug) => `/categories/${encodeURIComponent(slug)}`,
       transformResponse: unwrapData<CategoryDetail>,
+      providesTags: ["Catalog"],
     }),
     getBrands: builder.query<Brand[], void>({
       query: () => "/brands",
@@ -29,18 +31,22 @@ export const catalogService = apiSlice.injectEndpoints({
     getHome: builder.query<HomeData, void>({
       query: () => "/home",
       transformResponse: unwrapData<HomeData>,
+      providesTags: ["Catalog"],
     }),
     getProducts: builder.query<Paginated<ProductCard>, ProductListParams>({
       query: (params) => ({ url: "/products", params }),
       transformResponse: unwrapData<Paginated<ProductCard>>,
+      providesTags: ["Catalog"],
     }),
     getProduct: builder.query<ProductDetail, string>({
       query: (slug) => `/products/${encodeURIComponent(slug)}`,
       transformResponse: unwrapData<ProductDetail>,
+      providesTags: ["Catalog"],
     }),
     getSimilarProducts: builder.query<ProductCard[], { slug: string; limit?: number }>({
       query: ({ slug, limit }) => ({ url: `/products/${encodeURIComponent(slug)}/similar`, params: { limit } }),
       transformResponse: unwrapData<ProductCard[]>,
+      providesTags: ["Catalog"],
     }),
     getProductReviews: builder.query<Paginated<ProductReview>, { slug: string; page?: number; limit?: number }>({
       query: ({ slug, ...params }) => ({ url: `/products/${encodeURIComponent(slug)}/reviews`, params }),

@@ -2,6 +2,7 @@ import { Prisma } from "@generated/prisma/client.js";
 import { Messages } from "@src/constants/messages.js";
 import { AppError } from "@src/errors/app-error.js";
 import { prisma } from "@src/lib/prisma.js";
+import { compareDefaultVariant, pricedVariantsSql, priceSelect, resolvePrice } from "@src/modules/pricing/variant-price.js";
 import type {
   BrandItem,
   CategoryDetail,
@@ -34,6 +35,9 @@ const SORT_SQL: Record<ProductSort, Prisma.Sql> = {
   price_desc: Prisma.sql`final_price DESC`,
   discount: Prisma.sql`discount DESC, p.created_at DESC`,
 };
+
+/** Số sản phẩm flash sale tối đa ở trang chủ */
+const FLASH_SALE_LIMIT = 10;
 
 type SpecItem = { label: string; value: string };
 
@@ -186,7 +190,7 @@ class CatalogService {
              ${soldCol} AS sold,
              p.created_at
       FROM products p
-      JOIN product_variants v ON v.product_id = p.id AND v.is_active = 1
+      JOIN ${pricedVariantsSql()} v ON v.product_id = p.id AND v.is_active = 1
       ${soldJoin}
       WHERE ${where}
       GROUP BY p.id, p.created_at
@@ -222,7 +226,7 @@ class CatalogService {
           category: { select: { name: true, slug: true } },
           variants: {
             where: { isActive: true },
-            select: { price: true, salePrice: true, stock: true },
+            select: { ...priceSelect(), stock: true },
           },
         },
       }),
@@ -239,16 +243,8 @@ class CatalogService {
     return ids.flatMap((id) => {
       const p = byId.get(id);
       if (!p || p.variants.length === 0) return [];
-      // Phiên bản hiển thị (khớp với cách SQL tính discount): trong các bản còn hàng,
-      // ưu tiên bản đang giảm giá, rồi tới bản rẻ nhất. Hết sạch hàng thì xét mọi bản.
-      const finalOf = (v: (typeof p.variants)[number]) => Number(v.salePrice ?? v.price);
-      const isOnSale = (v: (typeof p.variants)[number]) => v.salePrice !== null && Number(v.salePrice) < Number(v.price);
-      const inStock = p.variants.filter((v) => v.stock > 0);
-      const shown = [...(inStock.length ? inStock : p.variants)].sort(
-        (a, b) => Number(isOnSale(b)) - Number(isOnSale(a)) || finalOf(a) - finalOf(b),
-      )[0]!;
-      const price = Number(shown.price);
-      const salePrice = shown.salePrice !== null && Number(shown.salePrice) < price ? Number(shown.salePrice) : null;
+      const variants = p.variants.map((v) => ({ ...resolvePrice(v), stock: v.stock })).sort(compareDefaultVariant);
+      const { price, salePrice, flash } = variants[0]!;
       const rating = ratingMap.get(p.id);
 
       return [{
@@ -261,7 +257,8 @@ class CatalogService {
         price,
         salePrice,
         discountPercent: salePrice ? Math.round(((price - salePrice) / price) * 100) : 0,
-        inStock: inStock.length > 0,
+        inStock: variants.some((v) => v.stock > 0),
+        flashSale: flash && { soldCount: flash.soldCount, quantity: flash.quantity },
         variantCount: p.variants.length,
         highlights: pickHighlights(p.specs),
         rating: { average: Number((rating?._avg.rating ?? 0).toFixed(1)), count: rating?._count ?? 0 },
@@ -296,8 +293,7 @@ class CatalogService {
             publicId: true,
             sku: true,
             name: true,
-            price: true,
-            salePrice: true,
+            ...priceSelect(),
             stock: true,
             attributeValues: {
               select: {
@@ -343,9 +339,7 @@ class CatalogService {
           group.values.push({ slug: av.slug, value: av.value, colorHex: av.colorHex });
         }
       }
-      const price = Number(v.price);
-      const salePrice = v.salePrice !== null && Number(v.salePrice) < price ? Number(v.salePrice) : null;
-      return { id: v.publicId, sku: v.sku, name: v.name, price, salePrice, stock: v.stock, options };
+      return { id: v.publicId, sku: v.sku, name: v.name, ...resolvePrice(v), stock: v.stock, options };
     });
     const options = [...optionMap.values()]
       .sort((a, b) => a.order - b.order)
@@ -354,10 +348,7 @@ class CatalogService {
         values: group.values.sort((a, b) => seen.get(a.slug)! - seen.get(b.slug)!),
       }));
 
-    const inStock = variants.filter((v) => v.stock > 0);
-    const defaultVariant = [...(inStock.length ? inStock : variants)].sort(
-      (a, b) => Number(b.salePrice !== null) - Number(a.salePrice !== null) || (a.salePrice ?? a.price) - (b.salePrice ?? b.price),
-    )[0]!;
+    const defaultVariantId = [...variants].sort(compareDefaultVariant)[0]!.id;
 
     const distribution = [5, 4, 3, 2, 1].map((star) => ratingGroups.find((g) => g.rating === star)?._count ?? 0);
     const ratingCount = distribution.reduce((a, b) => a + b, 0);
@@ -381,8 +372,11 @@ class CatalogService {
         { name: p.category.name, slug: p.category.slug },
       ],
       options,
-      variants,
-      defaultVariantId: defaultVariant.id,
+      variants: variants.map(({ unitPrice: _unitPrice, flash, ...v }) => ({
+        ...v,
+        flashSale: flash && { soldCount: flash.soldCount, quantity: flash.quantity },
+      })),
+      defaultVariantId,
       rating: {
         average: ratingCount ? Number((ratingSum / ratingCount).toFixed(1)) : 0,
         count: ratingCount,
@@ -405,7 +399,7 @@ class CatalogService {
         brandId: true,
         seriesId: true,
         category: { select: { parentId: true } },
-        variants: { where: { isActive: true }, select: { price: true, salePrice: true } },
+        variants: { where: { isActive: true }, select: priceSelect() },
       },
     });
     if (!p) throw AppError.notFound(Messages.PRODUCT_NOT_FOUND);
@@ -415,12 +409,12 @@ class CatalogService {
       where: { OR: [{ id: poolRoot }, { parentId: poolRoot }] },
       select: { id: true },
     });
-    const refPrice = Math.min(...p.variants.map((v) => Number(v.salePrice ?? v.price)));
+    const refPrice = Math.min(...p.variants.map((v) => resolvePrice(v).unitPrice));
 
     const rows = await prisma.$queryRaw<{ id: bigint | number }[]>`
       SELECT p.id
       FROM products p
-      JOIN product_variants v ON v.product_id = p.id AND v.is_active = 1
+      JOIN ${pricedVariantsSql()} v ON v.product_id = p.id AND v.is_active = 1
       WHERE p.status = 'ACTIVE' AND p.id <> ${p.id}
         AND p.category_id IN (${Prisma.join(pool.map((c) => c.id))})
       GROUP BY p.id, p.category_id, p.series_id, p.brand_id
@@ -524,7 +518,7 @@ class CatalogService {
         SELECT MIN(fp) AS min, MAX(fp) AS max FROM (
           SELECT MIN(COALESCE(v.sale_price, v.price)) AS fp
           FROM products p
-          JOIN product_variants v ON v.product_id = p.id AND v.is_active = 1
+          JOIN ${pricedVariantsSql()} v ON v.product_id = p.id AND v.is_active = 1
           WHERE p.status = 'ACTIVE' AND p.category_id IN (${Prisma.join(ids)})
           GROUP BY p.id
         ) t`,
@@ -589,6 +583,29 @@ class CatalogService {
 
   // ─── Trang chủ ────────────────────────────────────────────────────────────
 
+  /** Đợt đang chạy, kết thúc sớm nhất. null = không có đợt nào, trang chủ ẩn khối này */
+  private async getFlashSale(): Promise<HomeData["flashSale"]> {
+    const now = new Date();
+    const sale = await prisma.flashSale.findFirst({
+      where: { isActive: true, startsAt: { lte: now }, endsAt: { gt: now }, items: { some: {} } },
+      orderBy: { endsAt: "asc" },
+      select: {
+        name: true,
+        endsAt: true,
+        items: {
+          where: { variant: { isActive: true, product: { status: "ACTIVE" } } },
+          orderBy: { id: "asc" },
+          select: { variant: { select: { productId: true } } },
+        },
+      },
+    });
+    if (!sale) return null;
+
+    const productIds = [...new Set(sale.items.map((i) => i.variant.productId))];
+    const products = (await this.getCards(productIds)).filter((p) => p.flashSale).slice(0, FLASH_SALE_LIMIT);
+    return products.length ? { name: sale.name, endsAt: sale.endsAt.toISOString(), products } : null;
+  }
+
   async getHomeData(): Promise<HomeData> {
     const parents = await prisma.category.findMany({
       where: { parentId: null, isActive: true },
@@ -597,13 +614,13 @@ class CatalogService {
     });
 
     const [flashSale, newArrivals, ...sections] = await Promise.all([
-      this.listProducts({ onSale: true, sort: "discount", page: 1, limit: 10 }),
+      this.getFlashSale(),
       this.listProducts({ sort: "newest", page: 1, limit: 10 }),
       ...parents.map((c) => this.listProducts({ category: c.slug, sort: "discount", page: 1, limit: 10 })),
     ]);
 
     return {
-      flashSale: flashSale.items,
+      flashSale,
       newArrivals: newArrivals.items,
       sections: parents
         .map((category, i) => ({ category, products: sections[i]!.items }))

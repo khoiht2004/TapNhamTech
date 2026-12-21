@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ShoppingCartIcon, StarIcon, ZapIcon } from "lucide-react";
 import { QuantityStepper } from "@/components/common/quantity-stepper";
+import { FlashSaleProgress } from "@/components/product/flash-sale-progress";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
@@ -103,6 +104,7 @@ export function ProductPurchasePanel({
             <span className="typo-label-md ml-auto text-tnt-secondary tabular-nums">Tiết kiệm {formatPrice(saving)}</span>
           )}
         </div>
+        {variant.flashSale && <FlashSaleProgress progress={variant.flashSale} />}
       </div>
 
       {product.options.map((option) => (

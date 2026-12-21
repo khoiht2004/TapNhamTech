@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
-import { HttpStatus, STORES } from "@src/constants/index.js";
+import { HttpStatus } from "@src/constants/index.js";
 import { getAuth } from "@src/middlewares/index.js";
+import { storeService } from "@src/modules/store/store.service.js";
 import { parseQuery } from "@src/utils/parse-query.js";
 import { couponService } from "./coupon.service.js";
 import { listOrdersQuerySchema, type CreateOrderDto, type PreviewOrderDto } from "./order.schema.js";
@@ -9,8 +10,8 @@ import { orderService } from "./order.service.js";
 type IdParams = { id: string };
 const userIdOf = (req: unknown) => getAuth(req as Request).user.id;
 
-export function getStores(_req: Request, res: Response) {
-  res.success(HttpStatus.OK, STORES);
+export async function getStores(_req: Request, res: Response) {
+  res.success(HttpStatus.OK, await storeService.listActive());
 }
 
 export async function getCoupons(req: Request, res: Response) {

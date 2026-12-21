@@ -1,0 +1,92 @@
+"use client";
+
+import { PlusIcon, Trash2Icon } from "lucide-react";
+import { Panel } from "@/components/admin/panel";
+import { CheckboxField } from "@/components/form/checkbox-field";
+import { FormField } from "@/components/form/form-field";
+import { NumberField } from "@/components/form/number-field";
+import { Button } from "@/components/ui/button";
+import type { ProductFormState } from "../_hooks/use-product-form";
+
+/** Mỗi phiên bản có SKU, giá và tồn kho riêng */
+export function VariantFields({ state }: { state: ProductFormState }) {
+  // React Hook Form sửa lỗi ngay trong object cũ, React Compiler ghi nhớ sẽ làm chữ báo lỗi bị cũ
+  "use no memo";
+  const { form, variants, addVariant, removeVariant } = state;
+  const { register, control, formState } = form;
+
+  return (
+    <Panel
+      title={`Phiên bản và giá (${variants.length})`}
+      description="Sản phẩm không có nhiều lựa chọn thì chỉ cần 1 phiên bản"
+      actions={
+        <Button type="button" variant="outline" className="h-11 px-3 text-primary" onClick={addVariant}>
+          <PlusIcon aria-hidden />
+          Thêm phiên bản
+        </Button>
+      }
+    >
+      <ul className="flex flex-col gap-4">
+        {variants.map((variant, index) => {
+          const errors = formState.errors.variants?.[index];
+          return (
+            <li key={variant.id}>
+              <fieldset className="grid gap-4 rounded-lg border border-outline-variant bg-surface-low p-4 sm:grid-cols-6">
+                <legend className="sr-only">Phiên bản {index + 1}</legend>
+                <div className="sm:col-span-3">
+                  <FormField
+                    label="Tên phiên bản *"
+                    placeholder="VD: 256GB - Đen"
+                    autoComplete="off"
+                    error={errors?.name?.message}
+                    {...register(`variants.${index}.name`)}
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <FormField
+                    label="SKU *"
+                    placeholder="VD: IP16-256-BLK"
+                    autoComplete="off"
+                    className="font-mono uppercase placeholder:normal-case"
+                    error={errors?.sku?.message}
+                    {...register(`variants.${index}.sku`)}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <NumberField control={control} name={`variants.${index}.price`} label="Giá gốc *" suffix="₫" />
+                </div>
+                <div className="sm:col-span-2">
+                  <NumberField
+                    control={control}
+                    name={`variants.${index}.salePrice`}
+                    label="Giá khuyến mãi"
+                    suffix="₫"
+                    placeholder="Không giảm"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <NumberField control={control} name={`variants.${index}.stock`} label="Tồn kho *" />
+                </div>
+                <div className="flex min-h-11 items-center justify-between gap-3 sm:col-span-6">
+                  <CheckboxField control={control} name={`variants.${index}.isActive`} label="Đang bán phiên bản này" />
+                  {!variant.variantId && variants.length > 1 && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-11 px-3 text-destructive hover:text-destructive"
+                      aria-label={`Bỏ phiên bản ${index + 1}`}
+                      onClick={() => removeVariant(index)}
+                    >
+                      <Trash2Icon aria-hidden />
+                      Bỏ
+                    </Button>
+                  )}
+                </div>
+              </fieldset>
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+}

@@ -34,3 +34,11 @@ export function formatRelativeTime(date: DateInput) {
   if (hrs < 24) return `${hrs} giờ trước`;
   return `${Math.floor(hrs / 24)} ngày trước`;
 }
+
+const WEEKDAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+
+/** "2026-12-19" → "T7 19/12" */
+export function formatDayLabel(day: string) {
+  const [year = 0, month = 1, date = 1] = day.split("-").map(Number);
+  return `${WEEKDAYS[new Date(year, month - 1, date).getDay()]} ${pad(date)}/${pad(month)}`;
+}

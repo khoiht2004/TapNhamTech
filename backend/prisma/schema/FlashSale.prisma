@@ -1,0 +1,39 @@
+// Đợt flash sale: có hiệu lực khi isActive và đang trong khung giờ startsAt–endsAt
+model FlashSale {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  publicId  String   @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
+  name      String   @db.VarChar(100)
+  startsAt  DateTime @map("starts_at")
+  endsAt    DateTime @map("ends_at")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  items FlashSaleItem[]
+
+  @@index([isActive, startsAt, endsAt])
+  @@map("flash_sales")
+}
+
+// 1 phiên bản trong 1 đợt. Hết suất (soldCount = quantity) thì bán lại theo giá thường
+model FlashSaleItem {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  publicId  String   @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
+  salePrice Decimal  @map("sale_price") @db.Decimal(15, 0)
+  quantity  Int // số suất
+  soldCount Int      @default(0) @map("sold_count") // tăng trong transaction tạo đơn
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  flashSaleId Int       @map("flash_sale_id") @db.UnsignedInt
+  flashSale   FlashSale @relation(fields: [flashSaleId], references: [id], onDelete: Cascade)
+
+  variantId Int            @map("variant_id") @db.UnsignedInt
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  orderItems OrderItem[]
+
+  @@unique([flashSaleId, variantId])
+  @@index([variantId])
+  @@map("flash_sale_items")
+}

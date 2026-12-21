@@ -27,7 +27,8 @@ export function CheckboxField<T extends FieldValues>({ control, name, label }: C
               onBlur={field.onBlur}
               aria-invalid={fieldState.invalid}
             />
-            <FieldLabel htmlFor={name} className="text-xs font-normal text-on-surface-variant">
+            {/* Lề trong + lề ngoài âm: vùng bấm cao 44px mà không đẩy bố cục */}
+            <FieldLabel htmlFor={name} className="-my-3.5 py-3.5 text-xs font-normal text-on-surface-variant">
               {label}
             </FieldLabel>
           </Field>

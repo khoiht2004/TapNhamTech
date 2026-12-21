@@ -1,0 +1,117 @@
+"use client";
+
+import Link from "next/link";
+import { ExternalLinkIcon } from "lucide-react";
+import { AdminPage } from "@/components/admin/admin-page";
+import { Panel } from "@/components/admin/panel";
+import { FormField } from "@/components/form/form-field";
+import { SelectField } from "@/components/form/select-field";
+import { SubmitButton } from "@/components/form/submit-button";
+import { TextareaField } from "@/components/form/textarea-field";
+import { Button } from "@/components/ui/button";
+import { PRODUCT_STATUS } from "@/config/admin-status";
+import { routes } from "@/config/routes";
+import type { AdminProductDetail } from "@/types";
+import { useProductForm } from "../_hooks/use-product-form";
+import { ImageUploader } from "./image-uploader";
+import { SpecFields } from "./spec-fields";
+import { VariantFields } from "./variant-fields";
+
+const STATUS_OPTIONS = Object.entries(PRODUCT_STATUS).map(([code, { label }]) => ({ code, name: label }));
+const FORM_ID = "product-form";
+
+/** product = null → thêm mới */
+export function ProductForm({ product }: { product: AdminProductDetail | null }) {
+  const state = useProductForm(product);
+  const { register, control, formState } = state.form;
+  const { errors } = formState;
+
+  return (
+    <AdminPage
+      title={product ? "Sửa sản phẩm" : "Thêm sản phẩm"}
+      parent={{ label: "Sản phẩm & Danh mục", href: routes.adminProducts }}
+      actions={
+        <>
+          {product?.status === "ACTIVE" && (
+            <Button variant="outline" className="h-11 px-4" asChild>
+              <Link href={routes.product(product.slug)} target="_blank">
+                <ExternalLinkIcon aria-hidden />
+                Xem trên trang bán hàng
+                <span className="sr-only">(mở tab mới)</span>
+              </Link>
+            </Button>
+          )}
+          <SubmitButton form={FORM_ID} isLoading={state.isSaving} className="w-auto px-5">
+            {product ? "Lưu thay đổi" : "Thêm sản phẩm"}
+          </SubmitButton>
+        </>
+      }
+    >
+      <form
+        id={FORM_ID}
+        onSubmit={state.onSubmit}
+        noValidate
+        className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]"
+      >
+        <div className="flex min-w-0 flex-col gap-6">
+          <Panel title="Thông tin sản phẩm">
+            <div className="flex flex-col gap-4">
+              <FormField
+                label="Tên sản phẩm *"
+                autoComplete="off"
+                error={errors.name?.message}
+                {...register("name")}
+              />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <SelectField
+                  control={control}
+                  name="categoryId"
+                  label="Danh mục *"
+                  placeholder="Chọn danh mục"
+                  options={state.categoryOptions}
+                />
+                <SelectField
+                  control={control}
+                  name="brandId"
+                  label="Thương hiệu"
+                  placeholder="Chọn thương hiệu"
+                  options={state.brandOptions}
+                />
+              </div>
+              <TextareaField
+                label="Mô tả ngắn"
+                rows={2}
+                error={errors.shortDescription?.message}
+                {...register("shortDescription")}
+              />
+              <TextareaField
+                label="Mô tả chi tiết (chữ thường hoặc HTML)"
+                rows={10}
+                className="max-h-96 bg-surface-lowest"
+                error={errors.description?.message}
+                {...register("description")}
+              />
+            </div>
+          </Panel>
+          <VariantFields state={state} />
+          <SpecFields form={state.form} />
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-6">
+          <Panel title="Trạng thái">
+            <SelectField
+              control={control}
+              name="status"
+              label="Hiển thị trên trang bán hàng"
+              placeholder="Chọn trạng thái"
+              options={STATUS_OPTIONS}
+            />
+          </Panel>
+          <Panel title="Hình ảnh">
+            <ImageUploader control={control} />
+          </Panel>
+        </div>
+      </form>
+    </AdminPage>
+  );
+}

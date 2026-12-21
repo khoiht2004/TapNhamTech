@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LogOutIcon, MapPinIcon, PackageIcon, ShieldCheckIcon, UserCogIcon } from "lucide-react";
+import { LogOutIcon, MapPinIcon, PackageIcon, ShieldCheckIcon, TicketPercentIcon, UserCogIcon } from "lucide-react";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { routes } from "@/config/routes";
 import { cn } from "@/lib/utils";
@@ -11,12 +11,13 @@ const LINKS = [
   { href: routes.profile, label: "Hồ sơ & Bảo mật", icon: UserCogIcon },
   { href: routes.profileAddresses, label: "Sổ địa chỉ nhận hàng", icon: MapPinIcon },
   { href: routes.profileOrders, label: "Đơn hàng của tôi", icon: PackageIcon },
+  { href: routes.profileCoupons, label: "Kho coupon của tôi", icon: TicketPercentIcon },
 ];
 
 const ITEM = "flex min-h-11 w-full items-center gap-3 rounded-sm px-3 typo-label-lg transition-colors";
 
 export function ProfileSidebar() {
-  const { pathname, user, orderCount, logout, isLoggingOut } = useProfileSidebar();
+  const { pathname, user, counts, logout, isLoggingOut } = useProfileSidebar();
   if (!user) return null;
 
   return (
@@ -32,6 +33,7 @@ export function ProfileSidebar() {
       <nav aria-label="Tài khoản" className="flex flex-col gap-1 py-2">
         {LINKS.map(({ href, label, icon: Icon }) => {
           const isActive = pathname === href;
+          const count = counts[href] ?? 0;
           return (
             <Link
               key={href}
@@ -41,8 +43,8 @@ export function ProfileSidebar() {
             >
               <Icon className="size-5 shrink-0" aria-hidden />
               <span className="flex-1">{label}</span>
-              {href === routes.profileOrders && orderCount > 0 && (
-                <span className="rounded-full bg-surface-variant px-2 py-0.5 typo-label-md tabular-nums">{orderCount}</span>
+              {count > 0 && (
+                <span className="rounded-full bg-surface-variant px-2 py-0.5 typo-label-md tabular-nums">{count}</span>
               )}
             </Link>
           );

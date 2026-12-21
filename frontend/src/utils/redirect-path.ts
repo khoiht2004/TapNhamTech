@@ -1,14 +1,17 @@
 import { routes } from "@/config/routes";
+import type { Role } from "@/types";
 
-/** Trang cần quay lại sau khi login (?redirect=...). Chỉ nhận đường dẫn nội bộ, gọi ở client. */
-export function getRedirectPath() {
+/**
+ * Trang cần tới sau khi login: ?redirect=... nếu có (chỉ nhận đường dẫn nội bộ),
+ * không có thì nhân viên vào trang quản trị, khách về trang chủ. Gọi ở client.
+ */
+export function getRedirectPath(role: Role) {
+  const fallback = role === "USER" ? routes.home : routes.admin;
   const redirect = new URLSearchParams(window.location.search).get("redirect");
-  if (!redirect) return routes.home;
+  if (!redirect) return fallback;
 
   const url = URL.canParse(redirect, window.location.origin)
     ? new URL(redirect, window.location.origin)
     : null;
-  return url?.origin === window.location.origin
-    ? `${url.pathname}${url.search}${url.hash}`
-    : routes.home;
+  return url?.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : fallback;
 }

@@ -17,7 +17,9 @@ class CouponService {
       orderBy: { minOrderValue: "asc" },
       include: { _count: { select: { usages: { where: { userId } } } } },
     });
+    const isNew = await this.isNewCustomer(prisma, userId);
     return coupons
+      .filter((c) => c.audience === "ALL" || isNew)
       .filter((c) => (c.usageLimit === null || c.usedCount < c.usageLimit) && c._count.usages < c.perUserLimit)
       .map((c) => ({ code: c.code, description: c.description, minOrderValue: Number(c.minOrderValue) }));
   }
@@ -28,6 +30,9 @@ class CouponService {
     if (!coupon || !coupon.isActive) return fail(Messages.COUPON_INVALID);
     if (coupon.startsAt > now) return fail(Messages.COUPON_NOT_STARTED);
     if (coupon.endsAt < now) return fail(Messages.COUPON_EXPIRED);
+    if (coupon.audience === "NEW_CUSTOMER" && !(await this.isNewCustomer(db, userId))) {
+      return fail(Messages.COUPON_NEW_CUSTOMER_ONLY);
+    }
     if (coupon.usageLimit !== null && coupon.usedCount >= coupon.usageLimit) return fail(Messages.COUPON_USED_UP);
     if (subtotal < Number(coupon.minOrderValue)) {
       return fail(`Mã này áp dụng cho đơn từ ${money.format(Number(coupon.minOrderValue))}₫`);
@@ -40,6 +45,11 @@ class CouponService {
         ? Math.min(Math.floor((subtotal * Number(coupon.value)) / 100), Number(coupon.maxDiscount ?? Infinity))
         : Number(coupon.value);
     return { coupon, discount: Math.min(raw, subtotal), error: null };
+  }
+
+  /** Khách mới = chưa có đơn nào, đơn đã hủy không tính */
+  async isNewCustomer(db: Prisma.TransactionClient, userId: number) {
+    return (await db.order.count({ where: { userId, status: { not: "CANCELLED" } } })) === 0;
   }
 }
 

@@ -6,6 +6,9 @@ export type Brand = {
   productCount: number;
 };
 
+/** Số suất đã bán của giá flash sale đang áp dụng */
+export type FlashSaleProgress = { soldCount: number; quantity: number };
+
 export type ProductCard = {
   id: string;
   name: string;
@@ -20,6 +23,8 @@ export type ProductCard = {
   variantCount: number;
   highlights: string[];
   rating: { average: number; count: number };
+  /** null = không bán theo giá flash sale */
+  flashSale: FlashSaleProgress | null;
 };
 
 export type CategoryNode = {
@@ -71,6 +76,7 @@ export type ProductVariant = {
   price: number;
   salePrice: number | null;
   stock: number;
+  flashSale: FlashSaleProgress | null;
   /** code thuộc tính → slug giá trị */
   options: Record<string, string>;
 };
@@ -127,7 +133,8 @@ export type CategoryDetail = {
 
 /** GET /home */
 export type HomeData = {
-  flashSale: ProductCard[];
+  /** null = không có đợt nào đang chạy */
+  flashSale: { name: string; endsAt: string; products: ProductCard[] } | null;
   newArrivals: ProductCard[];
   sections: { category: { name: string; slug: string }; products: ProductCard[] }[];
 };

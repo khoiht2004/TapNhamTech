@@ -71,6 +71,7 @@ async function reset() {
   await prisma.payment.deleteMany();
   await prisma.orderStatusHistory.deleteMany();
   await prisma.orderItem.deleteMany();
+  await prisma.flashSale.deleteMany();
   await prisma.order.deleteMany();
   await prisma.coupon.deleteMany();
   await prisma.cartItem.deleteMany();
@@ -317,7 +318,7 @@ async function seedProducts(base: Awaited<ReturnType<typeof seedCatalogBase>>) {
 // ─── 4. Mã giảm giá ──────────────────────────────────────────────────────────
 async function seedCoupons() {
   const data = [
-    { code: "CHAOBANMOI", description: "Giảm 10% cho đơn hàng đầu tiên, tối đa 500.000đ", type: "PERCENT", value: 10, minOrderValue: 1_000_000, maxDiscount: 500_000, usageLimit: 1000, perUserLimit: 1, startsAt: daysAgo(200), endsAt: daysAgo(-200) },
+    { code: "CHAOBANMOI", description: "Giảm 10% cho đơn hàng đầu tiên, tối đa 500.000đ", type: "PERCENT", value: 10, minOrderValue: 1_000_000, maxDiscount: 500_000, usageLimit: 1000, perUserLimit: 1, audience: "NEW_CUSTOMER", startsAt: daysAgo(200), endsAt: daysAgo(-200) },
     { code: "TECH500K", description: "Giảm 500.000đ cho đơn từ 10 triệu", type: "FIXED", value: 500_000, minOrderValue: 10_000_000, maxDiscount: null, usageLimit: 300, perUserLimit: 2, startsAt: daysAgo(60), endsAt: daysAgo(-60) },
     { code: "FREESHIP", description: "Giảm 30.000đ phí vận chuyển cho mọi đơn", type: "FIXED", value: 30_000, minOrderValue: 0, maxDiscount: null, usageLimit: null, perUserLimit: 5, startsAt: daysAgo(100), endsAt: daysAgo(-100) },
     { code: "SALE1212", description: "Siêu sale 12.12 – giảm 12% tối đa 1.200.000đ", type: "PERCENT", value: 12, minOrderValue: 2_000_000, maxDiscount: 1_200_000, usageLimit: 1212, perUserLimit: 1, startsAt: daysAgo(5), endsAt: daysAgo(-3) },
@@ -532,6 +533,38 @@ async function seedShopping(customers: { id: number; fullName: string; phone: st
 }
 
 // ─── main ────────────────────────────────────────────────────────────────────
+async function seedFlashSale() {
+  const variants = await prisma.productVariant.findMany({
+    where: { isActive: true, stock: { gte: 10 }, price: { gte: 2_000_000 }, product: { status: "ACTIVE" } },
+    orderBy: { id: "desc" },
+    distinct: ["productId"],
+    take: 10,
+    select: { id: true, price: true, salePrice: true },
+  });
+  await prisma.flashSale.create({
+    data: {
+      name: "Flash Sale giờ vàng",
+      startsAt: daysAgo(1),
+      endsAt: daysAgo(-7),
+      items: {
+        create: variants.map((v) => ({
+          variantId: v.id,
+          salePrice: Math.round((Number(v.salePrice ?? v.price) * 0.85) / 10_000) * 10_000,
+          quantity: 10,
+        })),
+      },
+    },
+  });
+}
+
+async function seedCouponWallets(customers: { id: number }[], coupons: { id: number; code: string }[]) {
+  const saved = coupons.filter((c) => ["CHAOBANMOI", "TECH500K", "FREESHIP", "TET2027", "BLACKFRIDAY"].includes(c.code));
+  const used = await prisma.couponUsage.findMany({ select: { userId: true, couponId: true } });
+  const owned = customers.flatMap((u) => saved.map((c) => ({ userId: u.id, couponId: c.id })));
+  const { count } = await prisma.userCoupon.createMany({ data: [...owned, ...used], skipDuplicates: true });
+  log(`${count} mã trong kho coupon của khách`);
+}
+
 async function main() {
   console.time("Seed xong sau");
   console.log("🌱 Seed dữ liệu Tạp Nham Tech");
@@ -543,6 +576,8 @@ async function main() {
   await seedProducts(base);
   const coupons = await seedCoupons();
   await seedShopping(customers, staff, coupons);
+  await seedCouponWallets(customers, coupons);
+  await seedFlashSale();
   console.timeEnd("Seed xong sau");
 }
 

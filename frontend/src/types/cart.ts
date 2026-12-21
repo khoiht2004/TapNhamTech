@@ -11,6 +11,7 @@ export type PurchaseLine = {
   price: number;
   /** Giá thực trả (đã tính khuyến mãi) */
   unitPrice: number;
+  isFlashSale: boolean;
   quantity: number;
   /** 0 = hết hàng/ngừng bán; nhỏ hơn quantity = kho không còn đủ */
   maxQuantity: number;

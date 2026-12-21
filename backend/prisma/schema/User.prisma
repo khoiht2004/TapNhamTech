@@ -28,6 +28,7 @@ model User {
   reviews            Review[]
   wishlists          Wishlist[]
   couponUsages       CouponUsage[]
+  coupons            UserCoupon[]
 
   @@map("users")
 }

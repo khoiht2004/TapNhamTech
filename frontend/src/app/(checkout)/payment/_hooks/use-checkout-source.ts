@@ -17,5 +17,8 @@ export function useCheckoutSource() {
     if (variantId) router.replace(routes.payment({ variantId, quantity: next }), { scroll: false });
   };
 
-  return { items, changeBuyNowQuantity };
+  /** ?coupon= từ nút "Dùng ngay" ở kho coupon */
+  const initialCoupon = params.get("coupon")?.trim().toUpperCase() ?? "";
+
+  return { items, changeBuyNowQuantity, initialCoupon };
 }

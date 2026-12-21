@@ -6,8 +6,12 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   images: {
-    // Ảnh sản phẩm (dữ liệu seed lấy từ CellphoneS)
-    remotePatterns: [{ protocol: "https", hostname: "cdn2.cellphones.com.vn" }],
+    remotePatterns: [
+      // Dữ liệu seed lấy từ CellphoneS
+      { protocol: "https", hostname: "cdn2.cellphones.com.vn" },
+      // Ảnh admin tải lên
+      { protocol: "https", hostname: "res.cloudinary.com" },
+    ],
   },
   partialPrefetching: true,
   reactCompiler: true,

@@ -32,8 +32,8 @@ export function HomeView() {
         isLoading={home.isCategoriesLoading}
       />
 
-      {/* Flash sale */}
-      <FlashSaleSection products={home.flashSale} isLoading={home.isHomeLoading} />
+      {/* Flash sale: tự ẩn khi không có đợt nào đang chạy */}
+      <FlashSaleSection sale={home.flashSale} isLoading={home.isHomeLoading} onEnd={home.retry} />
 
       {/* Brand Slide */}
       <BrandMarquee />

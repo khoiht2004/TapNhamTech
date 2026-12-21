@@ -1,6 +1,8 @@
 "use client";
 
-import { BanknoteIcon, ChevronLeftIcon, ChevronRightIcon, PackageIcon, SearchIcon, TruckIcon } from "lucide-react";
+import { BanknoteIcon, PackageIcon, SearchIcon, TruckIcon } from "lucide-react";
+import { Pagination } from "@/components/common/pagination";
+import { SelectFilter } from "@/components/common/select-filter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,14 +26,18 @@ const FILTERS: { value: OrderFilter; label: string }[] = [
 export function OrdersView() {
   const orders = useOrders();
   const { data } = orders;
+  const statusOptions = FILTERS.map(({ value, label }) => ({
+    value,
+    label: `${label} (${data?.counts[value] ?? 0})`,
+  }));
 
   return (
     <>
       <h1 className="sr-only">Đơn hàng của tôi</h1>
       <OrderStats data={data} />
 
-      <div className="flex flex-col lg:flex-row gap-3 rounded-lg border border-outline-variant bg-surface-lowest p-4">
-        <div className="relative flex items-center flex-1">
+      <div className="flex flex-col gap-3 rounded-lg border border-outline-variant bg-surface-lowest p-4 sm:flex-row">
+        <div className="relative flex flex-1 items-center">
           <SearchIcon className="pointer-events-none absolute left-3 size-5 text-on-surface-variant" aria-hidden />
           <Input
             type="search"
@@ -42,24 +48,13 @@ export function OrdersView() {
             className="h-11 pl-10"
           />
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo trạng thái">
-          {FILTERS.map(({ value, label }) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={orders.status === value}
-              onClick={() => orders.changeStatus(value)}
-              className={cn(
-                "min-h-9 cursor-pointer rounded-full px-3.5 typo-label-md tabular-nums transition-colors",
-                orders.status === value
-                  ? "bg-primary text-on-primary"
-                  : "bg-surface-low text-on-surface hover:bg-surface-container",
-              )}
-            >
-              {label} ({data?.counts[value] ?? 0})
-            </button>
-          ))}
-        </div>
+        <SelectFilter
+          label="Lọc theo trạng thái"
+          value={orders.status}
+          options={statusOptions}
+          onChange={orders.changeStatus}
+          className="shrink-0 tabular-nums sm:w-52"
+        />
       </div>
 
       {orders.isLoading && (
@@ -102,30 +97,8 @@ export function OrdersView() {
         </ul>
       )}
 
-      {data && data.pagination.totalPages > 1 && (
-        <nav aria-label="Phân trang" className="flex items-center justify-center gap-3">
-          <Button
-            variant="outline"
-            className="size-11"
-            aria-label="Trang trước"
-            disabled={data.pagination.page <= 1 || orders.isFetching}
-            onClick={() => orders.changePage(data.pagination.page - 1)}
-          >
-            <ChevronLeftIcon aria-hidden />
-          </Button>
-          <span className="text-sm tabular-nums">
-            Trang {data.pagination.page} / {data.pagination.totalPages}
-          </span>
-          <Button
-            variant="outline"
-            className="size-11"
-            aria-label="Trang sau"
-            disabled={data.pagination.page >= data.pagination.totalPages || orders.isFetching}
-            onClick={() => orders.changePage(data.pagination.page + 1)}
-          >
-            <ChevronRightIcon aria-hidden />
-          </Button>
-        </nav>
+      {data && (
+        <Pagination pagination={data.pagination} isFetching={orders.isFetching} onChange={orders.changePage} />
       )}
 
       <OrderDetailDialog orderId={orders.viewingId} onClose={orders.closeDetail} />

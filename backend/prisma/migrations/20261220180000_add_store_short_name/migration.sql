@@ -1,0 +1,1 @@
+ALTER TABLE `store_settings` ADD COLUMN `short_name` VARCHAR(20) NOT NULL DEFAULT 'TNT';

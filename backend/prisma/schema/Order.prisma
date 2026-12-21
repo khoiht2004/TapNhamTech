@@ -30,7 +30,7 @@ model Order {
 
   deliveryMethod DeliveryMethod @default(HOME) @map("delivery_method")
   // Snapshot tên cửa hàng khi khách đến lấy; province/ward/street bên dưới là địa chỉ cửa hàng
-  storeName   String?        @map("store_name") @db.VarChar(100)
+  storeName      String?        @map("store_name") @db.VarChar(100)
 
   // Snapshot địa chỉ lúc đặt: user sửa/xóa Address sau này không ảnh hưởng đơn cũ
   recipientName String  @map("recipient_name") @db.VarChar(100)
@@ -78,10 +78,15 @@ model OrderItem {
   variantId Int?            @map("variant_id") @db.UnsignedInt
   variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
 
+  // Món mua bằng giá flash sale: hủy/hoàn đơn thì trả lại suất
+  flashSaleItemId Int?           @map("flash_sale_item_id") @db.UnsignedInt
+  flashSaleItem   FlashSaleItem? @relation(fields: [flashSaleItemId], references: [id], onDelete: SetNull)
+
   review Review?
 
   @@index([orderId])
   @@index([variantId])
+  @@index([flashSaleItemId])
   @@map("order_items")
 }
 

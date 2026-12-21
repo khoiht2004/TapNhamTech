@@ -28,6 +28,13 @@
   --tnt-success-container: #dcfce7;
   --tnt-warning: #b45309;
   --tnt-warning-container: #fef3c7;
+  /* Các bước xử lý đơn hàng */
+  --tnt-info: #1d4ed8;
+  --tnt-info-container: #dbeafe;
+  --tnt-packing: #4338ca;
+  --tnt-packing-container: #e0e7ff;
+  --tnt-shipping: #155e75;
+  --tnt-shipping-container: #cffafe;
   --tnt-surface: #f7faf8;
   --tnt-surface-container-lowest: #ffffff;
   --tnt-surface-container-low: #f1f4f2;
@@ -101,6 +108,12 @@
   --color-success-container: var(--tnt-success-container);
   --color-warning: var(--tnt-warning);
   --color-warning-container: var(--tnt-warning-container);
+  --color-info: var(--tnt-info);
+  --color-info-container: var(--tnt-info-container);
+  --color-packing: var(--tnt-packing);
+  --color-packing-container: var(--tnt-packing-container);
+  --color-shipping: var(--tnt-shipping);
+  --color-shipping-container: var(--tnt-shipping-container);
   --color-surface: var(--tnt-surface);
   --color-surface-lowest: var(--tnt-surface-container-lowest);
   --color-surface-low: var(--tnt-surface-container-low);

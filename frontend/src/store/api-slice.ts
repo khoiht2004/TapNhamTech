@@ -8,6 +8,22 @@ import { axiosBaseQuery } from "@/services/base-query";
 export const apiSlice = createApi({
   reducerPath: "api",
   baseQuery: axiosBaseQuery,
-  tagTypes: ["User", "Cart", "Address", "Order", "Checkout"],
+  tagTypes: [
+    "User",
+    "Cart",
+    "Address",
+    "Order",
+    "Coupon",
+    "Checkout",
+    // Dữ liệu trang bán hàng bị ảnh hưởng khi admin sửa sản phẩm, flash sale
+    "Catalog",
+    "Store",
+    "AdminOrder",
+    "AdminProduct",
+    "AdminCategory",
+    "FlashSale",
+    "AdminCoupon",
+    "AdminUser",
+  ],
   endpoints: () => ({}),
 });

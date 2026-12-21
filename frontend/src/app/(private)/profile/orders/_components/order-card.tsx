@@ -2,8 +2,8 @@ import { Button } from "@/components/ui/button";
 import type { Order, OrderStatus } from "@/types";
 import { formatTime, formatVN } from "@/utils/date";
 import { formatPrice } from "@/utils/format";
-import { OrderItems } from "./order-items";
-import { OrderStatusBadge } from "./order-status-badge";
+import { OrderItems } from "@/components/order/order-items";
+import { OrderStatusBadge } from "@/components/order/order-status-badge";
 
 type OrderCardProps = {
   order: Order;

@@ -10,4 +10,6 @@ if (!apiUrl) {
 
 export const env = {
   apiUrl: apiUrl.replace(/\/$/, ""),
+  /** Link hồ sơ website trên online.gov.vn. Để trống = chưa được Bộ Công Thương xác nhận */
+  moitUrl: process.env.NEXT_PUBLIC_MOIT_URL || null,
 } as const;

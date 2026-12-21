@@ -2,6 +2,7 @@ import { Messages } from "@src/constants/index.js";
 import { AppError } from "@src/errors/app-error.js";
 import { prisma } from "@src/lib/prisma.js";
 import type { AddCartItemDto } from "./cart.schema.js";
+import { compareDefaultVariant, resolvePrice } from "@src/modules/pricing/variant-price.js";
 import { isSellable, lineVariantSelect, maxQuantityOf, toLine, type LineVariant } from "./purchase-line.js";
 
 class CartService {
@@ -9,7 +10,7 @@ class CartService {
     const items = await prisma.cartItem.findMany({
       where: { cart: { userId } },
       orderBy: { id: "desc" },
-      select: { publicId: true, quantity: true, variant: { select: lineVariantSelect } },
+      select: { publicId: true, quantity: true, variant: { select: lineVariantSelect() } },
     });
     const lines = items.map((i) => ({ id: i.publicId, ...toLine(i.variant, i.quantity) }));
     return {
@@ -21,7 +22,7 @@ class CartService {
 
   async addItem(userId: number, dto: AddCartItemDto) {
     const variant = dto.variantId
-      ? await prisma.productVariant.findUnique({ where: { publicId: dto.variantId }, select: lineVariantSelect })
+      ? await prisma.productVariant.findUnique({ where: { publicId: dto.variantId }, select: lineVariantSelect() })
       : await this.findDefaultVariant(dto.productId!);
     if (!variant || !isSellable(variant)) throw AppError.notFound(Messages.PRODUCT_UNAVAILABLE);
 
@@ -49,7 +50,7 @@ class CartService {
   async updateItem(userId: number, publicId: string, quantity: number) {
     const item = await prisma.cartItem.findFirst({
       where: { publicId, cart: { userId } },
-      select: { id: true, quantity: true, variant: { select: lineVariantSelect } },
+      select: { id: true, quantity: true, variant: { select: lineVariantSelect() } },
     });
     if (!item) throw AppError.notFound(Messages.CART_ITEM_NOT_FOUND);
 
@@ -70,20 +71,16 @@ class CartService {
     if (quantity > max) throw AppError.conflict(`Sản phẩm này chỉ mua được tối đa ${max} cái`);
   }
 
-  /** Cùng quy tắc với defaultVariantId ở trang chi tiết: còn hàng → đang giảm giá → rẻ nhất */
+  /** Cùng quy tắc với defaultVariantId ở trang chi tiết: xem compareDefaultVariant */
   private async findDefaultVariant(productId: string) {
     const variants = await prisma.productVariant.findMany({
       where: { isActive: true, product: { publicId: productId } },
       orderBy: { sortOrder: "asc" },
-      select: lineVariantSelect,
+      select: lineVariantSelect(),
     });
-    const price = (v: LineVariant) => Number(v.salePrice ?? v.price);
-    return variants.sort(
-      (a, b) =>
-        Number(b.stock > 0) - Number(a.stock > 0) ||
-        Number(b.salePrice !== null) - Number(a.salePrice !== null) ||
-        price(a) - price(b),
-    )[0];
+    return variants
+      .map((v) => ({ ...resolvePrice(v), stock: v.stock, variant: v }))
+      .sort(compareDefaultVariant)[0]?.variant;
   }
 }
 
