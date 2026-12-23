@@ -77,8 +77,11 @@ export type AdminProduct = {
 export type AdminProductListParams = AdminListParams & {
   status?: ProductStatus | "all";
   category?: string;
-  lowStock?: boolean;
+  /** low = sắp hết, out = hết hàng */
+  stock?: StockFilter;
 };
+
+export type StockFilter = "low" | "out";
 
 type AdminVariant = {
   id: string;
@@ -121,14 +124,42 @@ export type SaveProductBody = {
   specs: { label: string; value: string }[];
   /** loadedStock = tồn kho lúc mở form, server chỉ cộng/trừ phần chênh lệch */
   variants: (Omit<AdminVariant, "id"> & { id?: string; loadedStock: number })[];
+  /** Lý do điều chỉnh tồn kho, ghi vào lịch sử kho */
+  stockNote?: string;
 };
 
-export type AdminBrand = { id: string; name: string };
+export type StockReason = "INITIAL" | "ORDER" | "ORDER_RELEASE" | "ADMIN_ADJUST";
+
+/** GET /admin/products/:id/stock-movements */
+export type StockMovement = {
+  id: string;
+  change: number;
+  stockAfter: number;
+  reason: StockReason;
+  note: string | null;
+  createdAt: string;
+  variant: { id: string; sku: string; name: string };
+  order: { id: string; code: string } | null;
+  /** Tên hoặc email người thao tác */
+  actor: string | null;
+};
+
+export type StockMovementParams = { productId: string; variant?: string; page: number };
+
+export type AdminBrand = {
+  id: string;
+  name: string;
+  slug: string;
+  logoUrl: string | null;
+  isActive: boolean;
+  productCount: number;
+};
 
 export type AdminCategory = {
   id: string;
   name: string;
   slug: string;
+  imageUrl: string | null;
   isActive: boolean;
   /** null = danh mục gốc */
   parentId: string | null;

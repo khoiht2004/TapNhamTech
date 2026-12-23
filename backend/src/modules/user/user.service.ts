@@ -1,5 +1,6 @@
 import { Messages } from "@src/constants/index.js";
 import { AppError } from "@src/errors/app-error.js";
+import { destroyImages } from "@src/lib/cloudinary.js";
 import { prisma } from "@src/lib/prisma.js";
 import { toPublicUser, type AuthUser } from "@src/types/auth.js";
 import type { UpdateProfileDto } from "./user.schema.js";
@@ -21,6 +22,17 @@ class UserService {
       update: data,
     });
     return toPublicUser({ ...user, name, phone, birthday, gender });
+  }
+
+  /** null = gỡ ảnh. Ảnh cũ trên Cloudinary bị xóa sau khi đã lưu ảnh mới */
+  async setAvatar(user: AuthUser, avatarUrl: string | null) {
+    await prisma.profile.upsert({
+      where: { userId: user.id },
+      create: { userId: user.id, fullName: user.name, avatarUrl },
+      update: { avatarUrl },
+    });
+    if (user.avatarUrl !== avatarUrl) destroyImages([user.avatarUrl]);
+    return toPublicUser({ ...user, avatarUrl });
   }
 }
 

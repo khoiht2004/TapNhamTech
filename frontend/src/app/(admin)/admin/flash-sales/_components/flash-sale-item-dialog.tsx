@@ -1,7 +1,7 @@
 "use client";
 
 import { FormDialog } from "@/components/admin/form-dialog";
-import { ProductThumb } from "@/components/admin/product-thumb";
+import { ProductThumb } from "@/components/common/product-thumb";
 import { SearchInput } from "@/components/common/search-input";
 import { NumberField } from "@/components/form/number-field";
 import { Button } from "@/components/ui/button";
@@ -30,10 +30,12 @@ export function FlashSaleItemDialog({ saleId, item, onClose }: FlashSaleItemDial
       onClose={onClose}
     >
       {product ? (
-        <div className="flex items-center gap-3 rounded-lg bg-surface-low p-3">
+        <div className="bg-surface-low flex items-center gap-3 rounded-lg p-3">
           <ProductThumb url={product.thumbnailUrl} />
-          <div className="flex min-w-0 flex-1 flex-col text-xs text-on-surface-variant">
-            <span className="line-clamp-2 typo-title-sm text-on-surface">{product.productName}</span>
+          <div className="text-on-surface-variant flex min-w-0 flex-1 flex-col text-xs">
+            <span className="typo-title-sm text-on-surface line-clamp-2">
+              {product.productName}
+            </span>
             <span>{"variantName" in product ? product.variantName : product.name}</span>
             <span className="tabular-nums">
               Đang bán {formatPrice(product.sellingPrice)} · Kho còn {product.stock}
@@ -54,11 +56,15 @@ export function FlashSaleItemDialog({ saleId, item, onClose }: FlashSaleItemDial
             onChange={state.setKeyword}
           />
           {formState.errors.variantId && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-destructive text-sm">
               {formState.errors.variantId.message}
             </p>
           )}
-          <VariantResults results={state.results} isSearching={state.isSearching} onPick={state.pick} />
+          <VariantResults
+            results={state.results}
+            isSearching={state.isSearching}
+            onPick={state.pick}
+          />
         </div>
       )}
 
@@ -84,7 +90,7 @@ type VariantResultsProps = {
 function VariantResults({ results, isSearching, onPick }: VariantResultsProps) {
   return (
     <>
-      <p role="status" className="text-xs text-on-surface-variant">
+      <p role="status" className="text-on-surface-variant text-xs">
         {isSearching
           ? "Đang tìm..."
           : results
@@ -94,17 +100,19 @@ function VariantResults({ results, isSearching, onPick }: VariantResultsProps) {
             : "Gõ ít nhất 2 ký tự để tìm"}
       </p>
       {results && results.length > 0 && (
-        <ul className="flex max-h-64 flex-col overflow-y-auto rounded-lg border border-outline-variant p-1">
+        <ul className="border-outline-variant flex max-h-64 flex-col overflow-y-auto rounded-lg border p-1">
           {results.map((variant) => (
             <li key={variant.id}>
               <button
                 type="button"
                 onClick={() => onPick(variant)}
-                className="flex w-full cursor-pointer items-center gap-3 rounded-sm p-2 text-left outline-none hover:bg-surface-low focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="hover:bg-surface-low focus-visible:ring-ring/50 flex w-full cursor-pointer items-center gap-3 rounded-sm p-2 text-left outline-none focus-visible:ring-3"
               >
                 <ProductThumb url={variant.thumbnailUrl} />
-                <span className="flex min-w-0 flex-col text-xs text-on-surface-variant">
-                  <span className="truncate typo-title-sm text-on-surface">{variant.productName}</span>
+                <span className="text-on-surface-variant flex min-w-0 flex-col text-xs">
+                  <span className="typo-title-sm text-on-surface truncate">
+                    {variant.productName}
+                  </span>
                   <span className="truncate">
                     {variant.name} · <span className="font-mono">{variant.sku}</span>
                   </span>

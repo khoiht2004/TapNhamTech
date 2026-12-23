@@ -8,7 +8,7 @@ import {
   TimerOffIcon,
   type LucideIcon,
 } from "lucide-react";
-import type { CouponAudience, CouponStatus, FlashSaleStatus, ProductStatus, Role } from "@/types";
+import type { CouponAudience, CouponStatus, FlashSaleStatus, ProductStatus, Role, StockReason } from "@/types";
 
 export type StatusStyle = { label: string; icon: LucideIcon; className: string };
 
@@ -55,3 +55,11 @@ export const ROLE_LABEL: Record<Role, string> = {
 
 /** Khoảng ngày chọn được cho khuyến mãi: gồm cả ngày tương lai */
 export const PROMOTION_DATE_RANGE = { minDate: "2025-01-01", maxDate: "2035-12-31" };
+
+/** Lý do thay đổi trong lịch sử kho */
+export const STOCK_REASON: Record<StockReason, string> = {
+  INITIAL: "Tồn ban đầu",
+  ORDER: "Khách đặt hàng",
+  ORDER_RELEASE: "Hủy/hoàn đơn",
+  ADMIN_ADJUST: "Điều chỉnh tay",
+};

@@ -1,7 +1,7 @@
 import { Prisma } from "@generated/prisma/client.js";
-import { LOW_STOCK_THRESHOLD } from "@src/constants/index.js";
 import { prisma } from "@src/lib/prisma.js";
 import { adminOrdersService } from "@src/modules/admin/orders/orders.service.js";
+import { stockFilter } from "@src/modules/admin/products/stock-filter.js";
 import { vnDayStart, vnMonthStart, vnToday } from "@src/utils/vn-time.js";
 
 const CHART_DAYS = 7;
@@ -49,9 +49,7 @@ class DashboardService {
   }
 
   private countLowStock() {
-    return prisma.product.count({
-      where: { status: "ACTIVE", variants: { some: { isActive: true, stock: { lte: LOW_STOCK_THRESHOLD } } } },
-    });
+    return prisma.product.count({ where: { status: "ACTIVE", ...stockFilter.low } });
   }
 
   private async getRevenueChart() {

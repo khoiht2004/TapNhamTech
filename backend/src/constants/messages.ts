@@ -52,6 +52,7 @@ export const Messages = {
 
   // Quản trị
   BRAND_NOT_FOUND: "Không tìm thấy thương hiệu",
+  BRAND_NAME_EXISTS: "Tên thương hiệu đã tồn tại",
   CATEGORY_PARENT_INVALID: "Danh mục cha không hợp lệ, chỉ hỗ trợ 2 cấp danh mục",
   SKU_EXISTS: "Mã SKU đã tồn tại",
   VARIANT_NOT_FOUND: "Không tìm thấy phiên bản sản phẩm",

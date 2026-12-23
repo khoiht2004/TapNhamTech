@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { imageUrlSchema } from "../admin.schema.js";
 
 export const saveCategorySchema = z.object({
   name: z
@@ -8,6 +9,7 @@ export const saveCategorySchema = z.object({
     .max(100, "Tên danh mục tối đa 100 ký tự"),
   /** null = danh mục gốc */
   parentId: z.string().min(1).nullable().default(null),
+  imageUrl: imageUrlSchema.nullable().default(null),
 });
 
 export type SaveCategoryDto = z.infer<typeof saveCategorySchema>;

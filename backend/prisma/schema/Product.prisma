@@ -15,6 +15,9 @@ model Product {
   status           ProductStatus @default(DRAFT)
   specs            Json? // Thông số kĩ thuật
   thumbnailUrl     String?       @map("thumbnail_url")
+  // Lưu sẵn từ review đang hiện, tính lại bằng recalcProductRatings() mỗi khi review đổi
+  ratingAvg        Decimal       @default(0) @map("rating_avg") @db.Decimal(2, 1)
+  ratingCount      Int           @default(0) @map("rating_count") @db.UnsignedInt
   createdAt        DateTime      @default(now()) @map("created_at")
   updatedAt        DateTime      @updatedAt @map("updated_at")
 
@@ -40,6 +43,8 @@ model Product {
   @@index([brandId])
   @@index([seriesId])
   @@index([status, createdAt])
+  // Parser ngram (tiếng Việt) chỉ khai báo được trong migration SQL
+  @@fulltext([name], map: "products_name_ft")
   @@map("products")
 }
 
@@ -66,6 +71,7 @@ model ProductVariant {
   flashSaleItems  FlashSaleItem[]
   // Màu sắc, bộ nhớ... phân biệt variant này (xem Attribute.prisma)
   attributeValues VariantAttributeValue[]
+  stockMovements  StockMovement[]
 
   @@index([productId])
   @@map("product_variants")

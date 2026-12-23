@@ -40,10 +40,13 @@ export type Pagination = { page: number; limit: number; total: number; totalPage
 
 export type Paginated<T> = { items: T[]; pagination: Pagination };
 
-export type ProductSort = "newest" | "popular" | "price_asc" | "price_desc" | "discount";
+/** relevance = theo độ khớp từ khóa, chỉ dùng khi có q */
+export type ProductSort = "relevance" | "newest" | "popular" | "price_asc" | "price_desc" | "discount";
 
 /** GET /products — các field danh sách gửi lên dạng "a,b,c" */
 export type ProductListParams = {
+  /** Từ khóa tìm theo tên, từ 2 ký tự */
+  q?: string;
   category?: string;
   /** slug thương hiệu, cách nhau dấu phẩy */
   brand?: string;

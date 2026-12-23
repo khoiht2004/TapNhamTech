@@ -21,6 +21,7 @@ export const apiSlice = createApi({
     "AdminOrder",
     "AdminProduct",
     "AdminCategory",
+    "AdminBrand",
     "FlashSale",
     "AdminCoupon",
     "AdminUser",

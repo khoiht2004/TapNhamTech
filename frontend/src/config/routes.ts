@@ -3,7 +3,6 @@ export const routes = {
   home: "/",
   product: (slug: string) => `/products/${slug}`,
   category: (slug: string) => `/categories/${slug}`,
-  search: (keyword: string) => `/search?q=${encodeURIComponent(keyword)}`,
 
   /** Có item = "Mua ngay" đúng món đó, không có = thanh toán cả giỏ hàng */
   payment: (item?: { variantId: string; quantity: number }) =>
@@ -27,7 +26,8 @@ export const routes = {
   admin: "/admin",
   adminOrders: "/admin/orders",
   adminProducts: "/admin/products",
-  adminLowStock: "/admin/products?lowStock=true",
+  adminLowStock: "/admin/products?stock=low",
+  adminOutOfStock: "/admin/products?stock=out",
   adminProductNew: "/admin/products/new",
   adminProduct: (id: string) => `/admin/products/${encodeURIComponent(id)}`,
   adminFlashSales: "/admin/flash-sales",

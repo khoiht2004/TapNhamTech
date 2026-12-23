@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { routes } from "@/config/routes";
@@ -41,6 +42,7 @@ function toFormValues(product: AdminProductDetail | null): ProductFormInput {
       images: [],
       specs: [],
       variants: [{ ...EMPTY_VARIANT, name: "Mặc định" }],
+      stockNote: "",
     };
   }
   return {
@@ -53,11 +55,13 @@ function toFormValues(product: AdminProductDetail | null): ProductFormInput {
     images: product.images.map(({ id, url }) => ({ imageId: id, url })),
     specs: product.specs,
     variants: product.variants.map(({ id, ...v }) => ({ ...v, variantId: id, loadedStock: v.stock })),
+    stockNote: "",
   };
 }
 
-const toBody = ({ brandId, images, specs, variants, ...rest }: ProductFormOutput): SaveProductBody => ({
+const toBody = ({ brandId, images, specs, variants, stockNote, ...rest }: ProductFormOutput): SaveProductBody => ({
   ...rest,
+  stockNote: stockNote || undefined,
   brandId: brandId === NO_BRAND ? null : brandId,
   images: images.map(({ imageId, url }) => ({ id: imageId || undefined, url })),
   specs: specs.filter((s) => s.value),
@@ -77,6 +81,7 @@ export function useProductForm(product: AdminProductDetail | null) {
     defaultValues: toFormValues(product),
   });
   const variants = useFieldArray({ control: form.control, name: "variants" });
+  const [isSpecsOpen, setSpecsOpen] = useState(false);
 
   const onSubmit = form.handleSubmit(
     async (values) => {
@@ -96,13 +101,19 @@ export function useProductForm(product: AdminProductDetail | null) {
         toast.error(getErrorMessage(error, "Không lưu được sản phẩm"));
       }
     },
-    () => toast.error("Một số ô chưa hợp lệ, vui lòng kiểm tra lại"),
+    (errors) => {
+      // Thông số nằm trong ngăn kéo đang đóng: mở ra để thấy dòng bị lỗi
+      if (errors.specs) setSpecsOpen(true);
+      toast.error("Một số ô chưa hợp lệ, vui lòng kiểm tra lại");
+    },
   );
 
   return {
     form,
     onSubmit,
     isSaving: isCreating || isUpdating,
+    isSpecsOpen,
+    setSpecsOpen,
     variants: variants.fields,
     addVariant: () => variants.append(EMPTY_VARIANT),
     /** Chỉ bỏ được phiên bản chưa lưu. Phiên bản đã lưu thì tắt bán vì đơn cũ còn dùng */
@@ -113,7 +124,7 @@ export function useProductForm(product: AdminProductDetail | null) {
     ]),
     brandOptions: [
       { code: NO_BRAND, name: "Không có thương hiệu" },
-      ...(brands.data ?? []).map(({ id, name }) => ({ code: id, name })),
+      ...(brands.data ?? []).map(({ id, name, isActive }) => ({ code: id, name: isActive ? name : `${name} (đang ẩn)` })),
     ],
   };
 }

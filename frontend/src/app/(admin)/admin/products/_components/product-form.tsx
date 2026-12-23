@@ -13,8 +13,9 @@ import { PRODUCT_STATUS } from "@/config/admin-status";
 import { routes } from "@/config/routes";
 import type { AdminProductDetail } from "@/types";
 import { useProductForm } from "../_hooks/use-product-form";
+import { StockHistoryPanel } from "./stock-history-panel";
 import { ImageUploader } from "./image-uploader";
-import { SpecFields } from "./spec-fields";
+import { SpecSheet } from "./spec-sheet";
 import { VariantFields } from "./variant-fields";
 
 const STATUS_OPTIONS = Object.entries(PRODUCT_STATUS).map(([code, { label }]) => ({ code, name: label }));
@@ -91,10 +92,10 @@ export function ProductForm({ product }: { product: AdminProductDetail | null })
                 error={errors.description?.message}
                 {...register("description")}
               />
+              <SpecSheet form={state.form} isOpen={state.isSpecsOpen} onOpenChange={state.setSpecsOpen} />
             </div>
           </Panel>
           <VariantFields state={state} />
-          <SpecFields form={state.form} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
@@ -110,8 +111,20 @@ export function ProductForm({ product }: { product: AdminProductDetail | null })
           <Panel title="Hình ảnh">
             <ImageUploader control={control} />
           </Panel>
+          {product && (
+            <Panel title="Lý do điều chỉnh kho" description="Ghi vào lịch sử kho nếu lần lưu này có đổi số tồn kho">
+              <FormField
+                label="Lý do (không bắt buộc)"
+                placeholder="VD: Nhập thêm hàng từ nhà phân phối, kiểm kê lệch số..."
+                autoComplete="off"
+                error={errors.stockNote?.message}
+                {...register("stockNote")}
+              />
+            </Panel>
+          )}
         </div>
       </form>
+      {product && <StockHistoryPanel productId={product.id} variants={product.variants} />}
     </AdminPage>
   );
 }

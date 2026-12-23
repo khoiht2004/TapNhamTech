@@ -14,14 +14,18 @@ export function useCategoryForm(category: AdminCategory | null, tree: CategoryTr
   const [save, { isLoading }] = useSaveCategoryMutation();
   const form = useForm<CategoryForm>({
     resolver: zodResolver(categorySchema),
-    defaultValues: { name: category?.name ?? "", parentId: category?.parentId ?? ROOT_CATEGORY },
+    defaultValues: {
+      name: category?.name ?? "",
+      parentId: category?.parentId ?? ROOT_CATEGORY,
+      imageUrl: category?.imageUrl ?? null,
+    },
   });
 
   const hasChildren = tree.some((root) => root.id === category?.id && root.children.length > 0);
 
-  const onSubmit = form.handleSubmit(async ({ name, parentId }) => {
+  const onSubmit = form.handleSubmit(async ({ name, parentId, imageUrl }) => {
     try {
-      const body = { name, parentId: parentId === ROOT_CATEGORY ? null : parentId };
+      const body = { name, imageUrl, parentId: parentId === ROOT_CATEGORY ? null : parentId };
       await save({ id: category?.id ?? null, body }).unwrap();
       toast.success(category ? "Đã cập nhật danh mục" : `Đã thêm danh mục ${name}`);
       onSaved();

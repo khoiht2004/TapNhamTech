@@ -5,7 +5,7 @@ import { EyeIcon, EyeOffIcon, PencilIcon, PlusIcon, TriangleAlertIcon } from "lu
 import { AdminPage } from "@/components/admin/admin-page";
 import { DataTable, type Column } from "@/components/admin/data-table";
 import { Panel } from "@/components/admin/panel";
-import { ProductThumb } from "@/components/admin/product-thumb";
+import { ProductThumb } from "@/components/common/product-thumb";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { Pagination } from "@/components/common/pagination";
 import { SearchInput } from "@/components/common/search-input";
@@ -17,6 +17,7 @@ import type { AdminProduct } from "@/types";
 import { formatPrice } from "@/utils/format";
 import { useAdminProducts, type ProductFilter } from "../_hooks/use-admin-products";
 import { useCategories } from "../_hooks/use-categories";
+import { BrandPanel } from "./brand-panel";
 import { CategoryPanel } from "./category-panel";
 
 const FILTERS: { value: ProductFilter; label: string }[] = [
@@ -25,6 +26,7 @@ const FILTERS: { value: ProductFilter; label: string }[] = [
   { value: "DRAFT", label: "Bản nháp" },
   { value: "HIDDEN", label: "Đang ẩn" },
   { value: "lowStock", label: "Sắp hết hàng" },
+  { value: "outOfStock", label: "Hết hàng" },
 ];
 
 export function ProductsView() {
@@ -118,7 +120,10 @@ export function ProductsView() {
       }
     >
       <div className="grid items-start gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
-        <CategoryPanel state={categories} selected={products.category} onSelect={products.changeCategory} />
+        <div className="flex min-w-0 flex-col gap-6">
+          <CategoryPanel state={categories} selected={products.category} onSelect={products.changeCategory} />
+          <BrandPanel />
+        </div>
 
         <div className="flex min-w-0 flex-col gap-6">
           <Panel

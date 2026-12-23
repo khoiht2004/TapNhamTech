@@ -68,6 +68,7 @@ export const productSchema = z
     images: z.array(z.object({ imageId: z.string(), url: z.string() })).max(20, "Tối đa 20 ảnh"),
     specs: z.array(specSchema).max(MAX_SPECS, `Tối đa ${MAX_SPECS} thông số`),
     variants: z.array(variantSchema).min(1, "Cần ít nhất 1 phiên bản").max(50, "Tối đa 50 phiên bản"),
+    stockNote: z.string().trim().max(255, "Lý do điều chỉnh tối đa 255 ký tự"),
   })
   .superRefine(({ status, specs, variants }, ctx) => {
     if (status === "ACTIVE" && !variants.some((v) => v.isActive)) {
@@ -93,8 +94,15 @@ export const categorySchema = z.object({
   name: z.string().trim().min(2, "Tên danh mục ít nhất 2 ký tự").max(100, "Tên danh mục tối đa 100 ký tự"),
   /** ROOT_CATEGORY = danh mục gốc */
   parentId: z.string(),
+  imageUrl: z.string().nullable(),
 });
 export type CategoryForm = z.infer<typeof categorySchema>;
+
+export const brandSchema = z.object({
+  name: z.string().trim().min(2, "Tên thương hiệu ít nhất 2 ký tự").max(100, "Tên thương hiệu tối đa 100 ký tự"),
+  logoUrl: z.string().nullable(),
+});
+export type BrandForm = z.infer<typeof brandSchema>;
 
 // ─── Flash sale ────
 

@@ -5,7 +5,7 @@ import { AdminPage } from "@/components/admin/admin-page";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { DataTable, type Column } from "@/components/admin/data-table";
 import { Panel } from "@/components/admin/panel";
-import { ProductThumb } from "@/components/admin/product-thumb";
+import { ProductThumb } from "@/components/common/product-thumb";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { Button } from "@/components/ui/button";
 import { FLASH_SALE_STATUS } from "@/config/admin-status";

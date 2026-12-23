@@ -9,8 +9,14 @@ import "dotenv/config";
 import { readFileSync } from "node:fs";
 import bcrypt from "bcrypt";
 import { prisma } from "@src/lib/prisma.js";
+import { recalcProductRatings } from "@src/modules/catalog/product-rating.js";
 import { linkAddressCodes, loadLocations } from "./locations.js";
 import type { OrderStatus, PaymentMethod, PaymentStatus } from "@generated/prisma/client.js";
+
+/** Logo lấy từ Wikimedia Commons, đã upload lên Cloudinary (tap_nham_tech/brands). Tên hãng → link ảnh */
+const brandLogos: Record<string, string> = JSON.parse(
+  readFileSync(new URL("./seed-data/brand-logos.json", import.meta.url), "utf8"),
+);
 
 // ─── Types của catalog.json ───────────────────────────────────────────────────
 type SeedVariant = {
@@ -66,6 +72,7 @@ const PASSWORD = "TapNham@123";
 
 // ─── 0. Xóa dữ liệu cũ (thứ tự con → cha) ────────────────────────────────────
 async function reset() {
+  await prisma.stockMovement.deleteMany();
   await prisma.review.deleteMany();
   await prisma.couponUsage.deleteMany();
   await prisma.payment.deleteMany();
@@ -183,7 +190,7 @@ async function seedCatalogBase() {
   const brandNames = [...new Set(catalog.products.map((p) => p.brand).filter((b): b is string => !!b))];
   const brandMap = new Map<string, number>();
   for (const name of brandNames) {
-    const b = await prisma.brand.create({ data: { name, slug: slugify(name) } });
+    const b = await prisma.brand.create({ data: { name, slug: slugify(name), logoUrl: brandLogos[name] ?? null } });
     brandMap.set(name, b.id);
   }
   log(`${brandMap.size} thương hiệu`);
@@ -565,6 +572,17 @@ async function seedCouponWallets(customers: { id: number }[], coupons: { id: num
   log(`${count} mã trong kho coupon của khách`);
 }
 
+/** Mốc đầu của lịch sử kho và điểm đánh giá lưu sẵn (seed ghi thẳng bảng, không qua service) */
+async function seedStockAndRatings() {
+  const variants = await prisma.productVariant.findMany({ select: { id: true, stock: true } });
+  await prisma.stockMovement.createMany({
+    data: variants.map(({ id, stock }) => ({ variantId: id, change: stock, stockAfter: stock, reason: "INITIAL" as const })),
+  });
+  const products = await prisma.product.findMany({ select: { id: true } });
+  await recalcProductRatings(prisma, products.map((p) => p.id));
+  log(`${variants.length} dòng lịch sử kho ban đầu, đã tính điểm đánh giá`);
+}
+
 async function main() {
   console.time("Seed xong sau");
   console.log("🌱 Seed dữ liệu Tạp Nham Tech");
@@ -578,6 +596,7 @@ async function main() {
   await seedShopping(customers, staff, coupons);
   await seedCouponWallets(customers, coupons);
   await seedFlashSale();
+  await seedStockAndRatings();
   console.timeEnd("Seed xong sau");
 }
 

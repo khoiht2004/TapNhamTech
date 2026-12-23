@@ -47,10 +47,11 @@ model Order {
   userId Int  @map("user_id") @db.UnsignedInt
   user   User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
-  items         OrderItem[]
-  statusHistory OrderStatusHistory[]
-  payments      Payment[]
-  couponUsage   CouponUsage?
+  items          OrderItem[]
+  statusHistory  OrderStatusHistory[]
+  payments       Payment[]
+  stockMovements StockMovement[]
+  couponUsage    CouponUsage?
 
   couponId Int?    @map("coupon_id") @db.UnsignedInt
   coupon   Coupon? @relation(fields: [couponId], references: [id], onDelete: SetNull)

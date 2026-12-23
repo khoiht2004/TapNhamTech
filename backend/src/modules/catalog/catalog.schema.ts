@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-export const PRODUCT_SORTS = ["newest", "popular", "price_asc", "price_desc", "discount"] as const;
+/** relevance = theo độ khớp từ khóa, chỉ có tác dụng khi có q */
+export const PRODUCT_SORTS = ["relevance", "newest", "popular", "price_asc", "price_desc", "discount"] as const;
 
 /** "a,b,c" → ["a","b","c"] (bỏ phần tử rỗng, trùng) */
 const csv = z
@@ -23,6 +24,8 @@ const pageSchema = z.coerce.number({ error: "page phải là số" }).int().min(
 /** Query của GET /products (mọi giá trị trên URL đều là string → dùng coerce) */
 export const listProductsQuerySchema = z
   .object({
+    /** Từ khóa tìm theo tên (FULLTEXT) */
+    q: z.string().trim().min(2, "Nhập ít nhất 2 ký tự").max(100, "Từ khóa tối đa 100 ký tự").optional(),
     category: z.string().trim().min(1).optional(),
     /** slug thương hiệu, cách nhau bởi dấu phẩy */
     brand: csv,
@@ -41,7 +44,7 @@ export const listProductsQuerySchema = z
     onSale: booleanFlag("onSale"),
     minPrice: price("minPrice"),
     maxPrice: price("maxPrice"),
-    sort: z.enum(PRODUCT_SORTS, { error: "Kiểu sắp xếp không hợp lệ" }).default("newest"),
+    sort: z.enum(PRODUCT_SORTS, { error: "Kiểu sắp xếp không hợp lệ" }).optional(),
     page: pageSchema,
     limit: z.coerce
       .number({ error: "limit phải là số" })
@@ -52,7 +55,9 @@ export const listProductsQuerySchema = z
   })
   .refine((q) => q.minPrice === undefined || q.maxPrice === undefined || q.minPrice <= q.maxPrice, {
     message: "minPrice phải nhỏ hơn hoặc bằng maxPrice",
-  });
+  })
+  // Có từ khóa thì mặc định xếp theo độ khớp; relevance mà không có từ khóa thì về mới nhất
+  .transform(({ sort, ...q }) => ({ ...q, sort: sort && (sort !== "relevance" || q.q) ? sort : q.q ? ("relevance" as const) : ("newest" as const) }));
 
 export const similarProductsQuerySchema = z.object({
   limit: z.coerce

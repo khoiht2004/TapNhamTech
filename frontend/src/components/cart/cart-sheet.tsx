@@ -23,7 +23,7 @@ export function CartSheet() {
 
   return (
     <Sheet open={isOpen} onOpenChange={setOpen}>
-      <SheetContent className="w-full gap-0 sm:max-w-md">
+      <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
         <SheetHeader className="border-b border-outline-variant">
           <SheetTitle className="flex items-center gap-2 typo-title-lg">
             <ShoppingCartIcon className="size-5 text-primary" aria-hidden />

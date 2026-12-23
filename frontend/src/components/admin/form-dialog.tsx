@@ -3,7 +3,13 @@
 import type { ReactNode, SubmitEventHandler } from "react";
 import { SubmitButton } from "@/components/form/submit-button";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { useReturnFocus } from "@/hooks/use-return-focus";
 
@@ -35,16 +41,26 @@ export function FormDialog({
       <DialogContent
         {...returnFocus}
         showCloseButton={false}
-        className={cn("max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 sm:max-w-lg sm:p-6", className)}
+        className={cn(
+          "max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 sm:max-w-2xl sm:p-6",
+          className,
+        )}
       >
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
           <DialogHeader>
             <DialogTitle className="typo-title-lg">{title}</DialogTitle>
-            <DialogDescription className={cn(!description && "sr-only")}>{description ?? title}</DialogDescription>
+            <DialogDescription className={cn(!description && "sr-only")}>
+              {description ?? title}
+            </DialogDescription>
           </DialogHeader>
           {children}
           <div className="flex gap-2 sm:justify-end">
-            <Button type="button" variant="outline" className="h-11 flex-1 px-5 sm:flex-none" onClick={onClose}>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 flex-1 px-5 sm:flex-none"
+              onClick={onClose}
+            >
               Hủy
             </Button>
             <SubmitButton isLoading={isSaving} className="w-auto flex-1 px-5 sm:flex-none">

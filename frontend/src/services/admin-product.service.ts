@@ -16,10 +16,15 @@ import type {
   SaveProductBody,
   SpecLabel,
   VariantOption,
+  StockMovement,
+  StockMovementParams,
 } from "@/types";
 import { unwrapData } from "./base-query";
 
-type CategoryBody = { name: string; parentId: string | null };
+type CategoryBody = { name: string; parentId: string | null; imageUrl: string | null };
+type BrandBody = { name: string; logoUrl: string | null };
+/** Thư mục ảnh trên Cloudinary, khớp ADMIN_UPLOAD_FOLDERS ở backend */
+export type AdminUploadFolder = "products" | "categories" | "brands";
 type FlashSaleItemBody = { salePrice: number; quantity: number };
 
 /** Sản phẩm, danh mục, flash sale, coupon trong trang quản trị */
@@ -35,9 +40,26 @@ export const adminProductService = apiSlice.injectEndpoints({
       transformResponse: unwrapData<AdminProductDetail>,
       providesTags: ["AdminProduct"],
     }),
+    getStockMovements: builder.query<Paginated<StockMovement>, StockMovementParams>({
+      query: ({ productId, ...params }) => ({ url: `/admin/products/${encodeURIComponent(productId)}/stock-movements`, params }),
+      transformResponse: unwrapData<Paginated<StockMovement>>,
+      providesTags: ["AdminProduct"],
+    }),
     getAdminBrands: builder.query<AdminBrand[], void>({
-      query: () => "/admin/products/brands",
+      query: () => "/admin/brands",
       transformResponse: unwrapData<AdminBrand[]>,
+      providesTags: ["AdminBrand"],
+    }),
+    saveBrand: builder.mutation<AdminBrand[], { id: string | null; body: BrandBody }>({
+      query: ({ id, body }) =>
+        id ? { url: `/admin/brands/${id}`, method: "PUT", body } : { url: "/admin/brands", method: "POST", body },
+      transformResponse: unwrapData<AdminBrand[]>,
+      invalidatesTags: ["AdminBrand", "AdminProduct", "Catalog"],
+    }),
+    setBrandActive: builder.mutation<AdminBrand[], { id: string; isActive: boolean }>({
+      query: ({ id, isActive }) => ({ url: `/admin/brands/${id}/active`, method: "PATCH", body: { isActive } }),
+      transformResponse: unwrapData<AdminBrand[]>,
+      invalidatesTags: ["AdminBrand", "Catalog"],
     }),
     getSpecLabels: builder.query<SpecLabel[], string>({
       query: (category) => ({ url: "/admin/products/spec-labels", params: { category } }),
@@ -64,12 +86,12 @@ export const adminProductService = apiSlice.injectEndpoints({
       transformResponse: unwrapData<null>,
       invalidatesTags: ["AdminProduct", "FlashSale", "Catalog"],
     }),
-    uploadProductImage: builder.mutation<{ url: string }, File>({
-      query: (file) => {
+    uploadAdminImage: builder.mutation<{ url: string }, { folder: AdminUploadFolder; file: File }>({
+      query: ({ folder, file }) => {
         const body = new FormData();
         body.append("image", file);
         return {
-          url: "/admin/uploads/product-image",
+          url: `/admin/uploads/${folder}`,
           method: "POST",
           body,
           headers: { "Content-Type": "multipart/form-data" },
@@ -157,13 +179,16 @@ export const adminProductService = apiSlice.injectEndpoints({
 export const {
   useGetAdminProductsQuery,
   useGetAdminProductQuery,
+  useGetStockMovementsQuery,
   useGetAdminBrandsQuery,
+  useSaveBrandMutation,
+  useSetBrandActiveMutation,
   useGetSpecLabelsQuery,
   useSearchVariantsQuery,
   useCreateProductMutation,
   useUpdateProductMutation,
   useSetProductStatusMutation,
-  useUploadProductImageMutation,
+  useUploadAdminImageMutation,
   useGetAdminCategoriesQuery,
   useSaveCategoryMutation,
   useSetCategoryActiveMutation,

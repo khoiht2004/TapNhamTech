@@ -1,8 +1,10 @@
 import type { Request, Response } from "express";
 import { HttpStatus } from "@src/constants/index.js";
+import { getAuth } from "@src/middlewares/index.js";
 import { parseQuery } from "@src/utils/parse-query.js";
 import {
   listAdminProductsQuerySchema,
+  listStockMovementsQuerySchema,
   searchVariantsQuerySchema,
   specLabelsQuerySchema,
   type SaveProductDto,
@@ -12,12 +14,10 @@ import { adminProductsService } from "./products.service.js";
 
 type IdParams = { id: string };
 
+const actorIdOf = (req: unknown) => getAuth(req as Request).user.id;
+
 export async function list(req: Request, res: Response) {
   res.success(HttpStatus.OK, await adminProductsService.list(parseQuery(listAdminProductsQuerySchema, req.query)));
-}
-
-export async function listBrands(_req: Request, res: Response) {
-  res.success(HttpStatus.OK, await adminProductsService.listBrands());
 }
 
 export async function listSpecLabels(req: Request, res: Response) {
@@ -35,11 +35,16 @@ export async function detail(req: Request<IdParams>, res: Response) {
 }
 
 export async function create(req: Request<{}, {}, SaveProductDto>, res: Response) {
-  res.success(HttpStatus.CREATED, await adminProductsService.create(req.body));
+  res.success(HttpStatus.CREATED, await adminProductsService.create(actorIdOf(req), req.body));
 }
 
 export async function update(req: Request<IdParams, {}, SaveProductDto>, res: Response) {
-  res.success(HttpStatus.OK, await adminProductsService.update(req.params.id, req.body));
+  res.success(HttpStatus.OK, await adminProductsService.update(actorIdOf(req), req.params.id, req.body));
+}
+
+export async function listStockMovements(req: Request<IdParams>, res: Response) {
+  const query = parseQuery(listStockMovementsQuerySchema, req.query);
+  res.success(HttpStatus.OK, await adminProductsService.listStockMovements(req.params.id, query));
 }
 
 export async function setStatus(req: Request<IdParams, {}, SetProductStatusDto>, res: Response) {

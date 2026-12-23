@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { authRequired, roleRequired } from "@src/middlewares/index.js";
+import brandRoutes from "./brands/brands.routes.js";
 import categoryRoutes from "./categories/categories.routes.js";
 import couponRoutes from "./coupons/coupons.routes.js";
 import dashboardRoutes from "./dashboard/dashboard.routes.js";
@@ -18,6 +19,7 @@ router.use("/dashboard", dashboardRoutes);
 router.use("/orders", orderRoutes);
 router.use("/products", productRoutes);
 router.use("/categories", categoryRoutes);
+router.use("/brands", brandRoutes);
 router.use("/flash-sales", flashSaleRoutes);
 router.use("/coupons", couponRoutes);
 router.use("/uploads", uploadRoutes);

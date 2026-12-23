@@ -1,6 +1,8 @@
 "use client";
 
+import { Controller } from "react-hook-form";
 import { FormDialog } from "@/components/admin/form-dialog";
+import { ImageField } from "@/components/admin/image-field";
 import { FormField } from "@/components/form/form-field";
 import { SelectField } from "@/components/form/select-field";
 import type { AdminCategory } from "@/types";
@@ -45,6 +47,13 @@ export function CategoryFormDialog({ category, tree, onClose }: CategoryFormDial
           Danh mục này đang có danh mục con nên không thể chuyển thành danh mục con.
         </p>
       )}
+      <Controller
+        control={form.control}
+        name="imageUrl"
+        render={({ field }) => (
+          <ImageField label="Ảnh danh mục" folder="categories" value={field.value} onChange={field.onChange} />
+        )}
+      />
     </FormDialog>
   );
 }

@@ -6,10 +6,10 @@ import { saveProductSchema, setProductStatusSchema } from "./products.schema.js"
 const router = Router();
 
 router.get("/", controller.list);
-router.get("/brands", controller.listBrands);
 router.get("/spec-labels", controller.listSpecLabels);
 router.get("/variants", controller.searchVariants);
 router.get("/:id", controller.detail);
+router.get("/:id/stock-movements", controller.listStockMovements);
 router.post("/", validate(saveProductSchema), controller.create);
 router.put("/:id", validate(saveProductSchema), controller.update);
 router.patch("/:id/status", validate(setProductStatusSchema), controller.setStatus);

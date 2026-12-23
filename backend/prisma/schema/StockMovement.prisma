@@ -1,0 +1,32 @@
+enum StockReason {
+  INITIAL // Tồn kho lúc tạo phiên bản
+  ORDER // Khách đặt hàng
+  ORDER_RELEASE // Đơn bị hủy hoặc hoàn: trả lại kho
+  ADMIN_ADJUST // Admin sửa tồn kho
+}
+
+// Lịch sử kho: mọi lần stock đổi đều ghi 1 dòng (xem modules/inventory/stock-movement.ts)
+model StockMovement {
+  id         Int         @id @default(autoincrement()) @db.UnsignedInt
+  publicId   String      @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
+  change     Int // số có dấu: âm = xuất, dương = nhập
+  stockAfter Int         @map("stock_after")
+  reason     StockReason
+  note       String?     @db.VarChar(255)
+  createdAt  DateTime    @default(now()) @map("created_at")
+
+  variantId Int            @map("variant_id") @db.UnsignedInt
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  orderId Int?   @map("order_id") @db.UnsignedInt
+  order   Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  // Người thao tác: khách đặt/hủy đơn hoặc nhân viên
+  userId Int?  @map("user_id") @db.UnsignedInt
+  user   User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([variantId, createdAt])
+  @@index([orderId])
+  @@index([userId])
+  @@map("stock_movements")
+}

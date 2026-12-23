@@ -41,6 +41,19 @@ export const authService = apiSlice.injectEndpoints({
       transformResponse: unwrapData<User>,
       invalidatesTags: ["User"],
     }),
+    /** Trả user mới, auth.slice cập nhật luôn nên header và trang hồ sơ đổi ảnh ngay */
+    updateAvatar: builder.mutation<User, File>({
+      query: (file) => {
+        const body = new FormData();
+        body.append("image", file);
+        return { url: "/users/me/avatar", method: "POST", body, headers: { "Content-Type": "multipart/form-data" } };
+      },
+      transformResponse: unwrapData<User>,
+    }),
+    removeAvatar: builder.mutation<User, void>({
+      query: () => ({ url: "/users/me/avatar", method: "DELETE" }),
+      transformResponse: unwrapData<User>,
+    }),
     logout: builder.mutation<null, { refreshToken: string }>({
       query: (body) => ({ url: "/auth/logout", method: "POST", body }),
     }),
@@ -60,6 +73,8 @@ export const {
   useRefreshTokenMutation,
   useChangePasswordMutation,
   useUpdateProfileMutation,
+  useUpdateAvatarMutation,
+  useRemoveAvatarMutation,
   useLogoutMutation,
   useGetMeQuery,
 } = authService;

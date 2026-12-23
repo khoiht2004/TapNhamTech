@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Panel } from "@/components/admin/panel";
-import { ProductThumb } from "@/components/admin/product-thumb";
+import { ProductThumb } from "@/components/common/product-thumb";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routes } from "@/config/routes";
 import type { DashboardOverview } from "@/types";

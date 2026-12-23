@@ -14,6 +14,17 @@ export const money = (label: string, min = 0) =>
     .min(min, min > 0 ? `${label} phải lớn hơn 0` : `${label} không được âm`)
     .max(10_000_000_000, `${label} quá lớn`);
 
+/** Ảnh seed lấy từ CellphoneS, ảnh mới tải lên Cloudinary qua /admin/uploads */
+const IMAGE_HOSTS = ["res.cloudinary.com", "cdn2.cellphones.com.vn"];
+
+export const imageUrlSchema = z
+  .url("Link ảnh không hợp lệ")
+  .max(191, "Link ảnh quá dài")
+  .refine((url) => {
+    const { protocol, hostname } = new URL(url);
+    return protocol === "https:" && IMAGE_HOSTS.includes(hostname);
+  }, "Ảnh phải được tải lên từ trang quản trị");
+
 export const setActiveSchema = z.object({ isActive: z.boolean({ error: "Thiếu trạng thái" }) });
 
 export type SetActiveDto = z.infer<typeof setActiveSchema>;

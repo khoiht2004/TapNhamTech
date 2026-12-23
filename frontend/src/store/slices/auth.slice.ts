@@ -1,4 +1,4 @@
-import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import { createSlice, isAnyOf, type PayloadAction } from "@reduxjs/toolkit";
 import { authService } from "@/services/auth.service";
 import type { User } from "@/types";
 
@@ -42,6 +42,12 @@ const authSlice = createSlice({
         state.user = null;
         state.isChecked = true;
       })
+      .addMatcher(
+        isAnyOf(authService.endpoints.updateAvatar.matchFulfilled, authService.endpoints.removeAvatar.matchFulfilled),
+        (state, action) => {
+          state.user = action.payload;
+        },
+      )
       .addMatcher(authService.endpoints.logout.matchFulfilled, (state) => {
         state.user = null;
       });

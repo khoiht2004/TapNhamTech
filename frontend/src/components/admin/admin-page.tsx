@@ -5,6 +5,7 @@ import { Fragment, type ReactNode } from "react";
 import { HouseIcon } from "lucide-react";
 import type { BreadcrumbEntry } from "@/components/common/page-breadcrumb";
 import { AdminMobileNav } from "@/components/layouts/admin/admin-mobile-nav";
+import { AdminSidebarToggle } from "@/components/layouts/admin/admin-sidebar-toggle";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -31,10 +32,11 @@ export function AdminPage({ title, parent, actions, children }: AdminPageProps) 
 
   return (
     <>
-      <header className="sticky top-0 z-20 flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-outline-variant bg-surface-lowest px-4 py-2.5 sm:px-6">
+      <header className="border-outline-variant bg-surface-lowest sticky top-0 z-20 flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-2.5 sm:px-6">
         <div className="flex min-w-0 items-center gap-2">
           <AdminMobileNav />
-          <Breadcrumb className="min-w-0 rounded-lg border border-outline-variant bg-surface-low px-3.5">
+          <AdminSidebarToggle />
+          <Breadcrumb className="border-outline-variant bg-surface-low min-w-0 rounded-lg border px-3.5">
             <BreadcrumbList className="min-h-11 flex-nowrap">
               <BreadcrumbItem className="hidden sm:inline-flex">
                 <BreadcrumbLink asChild>
@@ -58,7 +60,9 @@ export function AdminPage({ title, parent, actions, children }: AdminPageProps) 
                 </Fragment>
               )}
               <BreadcrumbItem className="min-w-0">
-                <BreadcrumbPage className="truncate typo-label-md text-primary">{title}</BreadcrumbPage>
+                <BreadcrumbPage className="typo-label-md text-primary truncate">
+                  {title}
+                </BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
@@ -66,7 +70,11 @@ export function AdminPage({ title, parent, actions, children }: AdminPageProps) 
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </header>
 
-      <main id="noi-dung" tabIndex={-1} className="flex flex-1 flex-col gap-6 p-4 pb-16 outline-none sm:p-6">
+      <main
+        id="noi-dung"
+        tabIndex={-1}
+        className="flex flex-1 flex-col gap-6 p-4 pb-16 outline-none sm:p-6"
+      >
         <h1 className="sr-only">{title}</h1>
         {children}
       </main>

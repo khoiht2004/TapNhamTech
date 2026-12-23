@@ -149,7 +149,7 @@ class AdminOrdersService {
       });
       if (count === 0) throw AppError.conflict(Messages.ORDER_STATUS_INVALID);
 
-      if (isClosing) await releaseOrder(tx, order.id);
+      if (isClosing) await releaseOrder(tx, order.id, adminId);
       if (status === "DELIVERED") {
         // COD: khách nhận hàng là đã trả tiền
         await tx.payment.updateMany({

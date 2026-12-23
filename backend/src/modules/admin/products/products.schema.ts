@@ -1,19 +1,15 @@
 import { z } from "zod";
-import { adminListBase, money } from "../admin.schema.js";
+import { adminListBase, money, imageUrlSchema } from "../admin.schema.js";
 
 const PRODUCT_STATUSES = ["ACTIVE", "DRAFT", "HIDDEN"] as const;
 /** Khớp images.remotePatterns của frontend: domain khác sẽ không hiện được ảnh */
-const IMAGE_HOSTS = ["res.cloudinary.com", "cdn2.cellphones.com.vn"];
-
 export const listAdminProductsQuerySchema = z.object({
   ...adminListBase,
   status: z.enum(["all", ...PRODUCT_STATUSES]).default("all"),
   /** publicId danh mục (cha thì gồm cả danh mục con) */
   category: z.string().min(1).optional(),
-  lowStock: z
-    .enum(["true", "false"])
-    .transform((v) => v === "true")
-    .optional(),
+  /** low = sắp hết, out = hết hàng */
+  stock: z.enum(["low", "out"], { error: "Bộ lọc tồn kho không hợp lệ" }).optional(),
 });
 
 export const searchVariantsQuerySchema = z.object({
@@ -83,15 +79,14 @@ export const saveProductSchema = z
       .array(
         z.object({
           id: z.string().min(1).optional(),
-          url: z.url("Link ảnh không hợp lệ").refine((url) => {
-            const { protocol, hostname } = new URL(url);
-            return protocol === "https:" && IMAGE_HOSTS.includes(hostname);
-          }, "Ảnh phải được tải lên từ trang quản trị"),
+          url: imageUrlSchema,
         }),
       )
       .max(20, "Tối đa 20 ảnh"),
     specs: z.array(specSchema).max(100, "Tối đa 100 thông số"),
     variants: z.array(variantSchema).min(1, "Cần ít nhất 1 phiên bản").max(50, "Tối đa 50 phiên bản"),
+    /** Ghi vào lịch sử kho của các phiên bản đổi tồn trong lần lưu này */
+    stockNote: z.string().trim().max(255, "Lý do điều chỉnh tối đa 255 ký tự").optional(),
   })
   .refine((p) => new Set(p.variants.map((v) => v.sku)).size === p.variants.length, "Các phiên bản không được trùng SKU")
   .refine(
@@ -107,6 +102,14 @@ export const setProductStatusSchema = z.object({
   status: z.enum(PRODUCT_STATUSES, { error: "Trạng thái không hợp lệ" }),
 });
 
+export const listStockMovementsQuerySchema = z.object({
+  /** publicId phiên bản, bỏ trống = mọi phiên bản */
+  variant: z.string().min(1).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+export type ListStockMovementsQuery = z.infer<typeof listStockMovementsQuerySchema>;
 export type ListAdminProductsQuery = z.infer<typeof listAdminProductsQuerySchema>;
 export type SaveProductDto = z.infer<typeof saveProductSchema>;
 export type SetProductStatusDto = z.infer<typeof setProductStatusSchema>;

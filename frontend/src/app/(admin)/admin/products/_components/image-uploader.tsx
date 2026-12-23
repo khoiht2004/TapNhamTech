@@ -5,7 +5,8 @@ import Image from "next/image";
 import type { Control } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import type { ProductFormInput, ProductFormOutput } from "@/validations/admin.schema";
-import { IMAGE_TYPES, useProductImages } from "../_hooks/use-product-images";
+import { IMAGE_RULE_TEXT, IMAGE_TYPES } from "@/utils/image-file";
+import { useProductImages } from "../_hooks/use-product-images";
 
 /** Ảnh đầu tiên là ảnh đại diện */
 export function ImageUploader({ control }: { control: Control<ProductFormInput, unknown, ProductFormOutput> }) {
@@ -77,7 +78,7 @@ export function ImageUploader({ control }: { control: Control<ProductFormInput, 
         />
         <ImagePlusIcon className="size-6 text-primary" aria-hidden />
         <span className="typo-label-lg text-primary">Chọn ảnh từ máy</span>
-        <span className="text-xs text-on-surface-variant">JPG, PNG, WebP, tối đa 3MB mỗi ảnh</span>
+        <span className="text-xs text-on-surface-variant">{IMAGE_RULE_TEXT} mỗi ảnh</span>
       </label>
       <p className="sr-only" role="status">
         {uploading > 0 && `Đang tải lên ${uploading} ảnh`}

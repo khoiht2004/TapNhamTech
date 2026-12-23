@@ -29,6 +29,7 @@ model User {
   wishlists          Wishlist[]
   couponUsages       CouponUsage[]
   coupons            UserCoupon[]
+  stockMovements     StockMovement[]
 
   @@map("users")
 }
