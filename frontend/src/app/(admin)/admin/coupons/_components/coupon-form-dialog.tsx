@@ -13,7 +13,10 @@ const TYPE_OPTIONS = [
   { code: "PERCENT", name: "Giảm theo phần trăm (%)" },
   { code: "FIXED", name: "Giảm số tiền cố định (₫)" },
 ];
-const AUDIENCE_OPTIONS = Object.entries(COUPON_AUDIENCE_LABEL).map(([code, name]) => ({ code, name }));
+const AUDIENCE_OPTIONS = Object.entries(COUPON_AUDIENCE_LABEL).map(([code, name]) => ({
+  code,
+  name,
+}));
 
 type CouponFormDialogProps = {
   /** null = tạo mới */
@@ -41,7 +44,7 @@ export function CouponFormDialog({ coupon, onClose }: CouponFormDialogProps) {
           placeholder="VD: TNTGIAM10"
           autoComplete="off"
           readOnly={isCodeLocked}
-          className="font-mono uppercase placeholder:normal-case read-only:bg-surface-container"
+          className="read-only:bg-surface-container font-mono uppercase placeholder:normal-case"
           error={errors.code?.message}
           {...register("code")}
         />
@@ -54,15 +57,26 @@ export function CouponFormDialog({ coupon, onClose }: CouponFormDialogProps) {
         />
         <div className="sm:col-span-2">
           <FormField
-            label="Mô tả (khách hàng nhìn thấy)"
+            label="Mô tả"
             placeholder="VD: Giảm 10% cho đơn từ 1 triệu"
             autoComplete="off"
             error={errors.description?.message}
             {...register("description")}
           />
         </div>
-        <SelectField control={control} name="type" label="Loại giảm giá" placeholder="Chọn loại" options={TYPE_OPTIONS} />
-        <NumberField control={control} name="value" label="Mức giảm *" suffix={isPercent ? "%" : "₫"} />
+        <SelectField
+          control={control}
+          name="type"
+          label="Loại giảm giá"
+          placeholder="Chọn loại"
+          options={TYPE_OPTIONS}
+        />
+        <NumberField
+          control={control}
+          name="value"
+          label="Mức giảm *"
+          suffix={isPercent ? "%" : "₫"}
+        />
         <NumberField control={control} name="minOrderValue" label="Đơn tối thiểu *" suffix="₫" />
         {isPercent && (
           <NumberField
@@ -73,9 +87,20 @@ export function CouponFormDialog({ coupon, onClose }: CouponFormDialogProps) {
             placeholder="Không giới hạn"
           />
         )}
-        <NumberField control={control} name="usageLimit" label="Tổng số lượt" suffix="lượt" placeholder="Không giới hạn" />
+        <NumberField
+          control={control}
+          name="usageLimit"
+          label="Tổng số lượt"
+          suffix="lượt"
+          placeholder="Không giới hạn"
+        />
         <NumberField control={control} name="perUserLimit" label="Lượt mỗi khách *" suffix="lượt" />
-        <DatePickerField control={control} name="startDate" label="Ngày bắt đầu *" {...PROMOTION_DATE_RANGE} />
+        <DatePickerField
+          control={control}
+          name="startDate"
+          label="Ngày bắt đầu *"
+          {...PROMOTION_DATE_RANGE}
+        />
         <DatePickerField
           control={control}
           name="endDate"

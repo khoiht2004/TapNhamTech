@@ -8,12 +8,20 @@ export const listAdminProductsQuerySchema = z.object({
   status: z.enum(["all", ...PRODUCT_STATUSES]).default("all"),
   /** publicId danh mục (cha thì gồm cả danh mục con) */
   category: z.string().min(1).optional(),
+  /** publicId thương hiệu */
+  brand: z.string().min(1).optional(),
+  /** publicId chi nhánh để lọc tồn kho theo chi nhánh */
+  store: z.string().min(1).optional(),
   /** low = sắp hết, out = hết hàng */
   stock: z.enum(["low", "out"], { error: "Bộ lọc tồn kho không hợp lệ" }).optional(),
 });
 
 export const searchVariantsQuerySchema = z.object({
   search: z.string().trim().min(2, "Nhập ít nhất 2 ký tự").max(100),
+});
+
+export const quickLookupQuerySchema = z.object({
+  q: z.string().trim().min(1, "Nhập từ khóa tra cứu").max(100),
 });
 
 export const specLabelsQuerySchema = z.object({
@@ -32,6 +40,16 @@ const specSchema = z.object({
     .trim()
     .min(1, "Vui lòng nhập nội dung thông số")
     .max(2000, "Nội dung thông số tối đa 2000 ký tự"),
+});
+
+const storeInventorySchema = z.object({
+  storeId: z.string().min(1, "Thiếu mã chi nhánh"),
+  stock: z
+    .number({ error: "Tồn kho chi nhánh phải là số" })
+    .int("Tồn kho phải là số nguyên")
+    .min(0, "Tồn kho không được âm")
+    .max(1_000_000, "Tồn kho tối đa 1.000.000"),
+  loadedStock: z.number().int().min(0).default(0),
 });
 
 const variantSchema = z
@@ -56,12 +74,15 @@ const variantSchema = z
       .number({ error: "Tồn kho phải là số" })
       .int("Tồn kho phải là số nguyên")
       .min(0, "Tồn kho không được âm")
-      .max(1_000_000, "Tồn kho tối đa 1.000.000"),
+      .max(1_000_000, "Tồn kho tối đa 1.000.000")
+      .optional(),
     /** Tồn kho lúc mở form. Lưu phần chênh lệch để không ghi đè số vừa bán trong lúc đang sửa */
     loadedStock: z.number().int().min(0).default(0),
+    inventories: z.array(storeInventorySchema).optional(),
     isActive: z.boolean(),
   })
-  .refine((v) => v.salePrice === null || v.salePrice < v.price, "Giá khuyến mãi phải thấp hơn giá gốc");
+  .refine((v) => v.salePrice === null || v.salePrice < v.price, "Giá khuyến mãi phải thấp hơn giá gốc")
+  .refine((v) => v.inventories !== undefined || v.stock !== undefined, "Thiếu thông tin tồn kho");
 
 export const saveProductSchema = z
   .object({

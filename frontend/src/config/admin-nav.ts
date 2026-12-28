@@ -3,6 +3,7 @@ import {
   LayoutDashboardIcon,
   PackageIcon,
   ReceiptTextIcon,
+  ScanSearchIcon,
   ShieldCheckIcon,
   StoreIcon,
   TicketPercentIcon,
@@ -42,6 +43,11 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   {
     label: "Sản phẩm & Khuyến mãi",
     items: [
+      {
+        label: "Tra cứu nhanh",
+        href: routes.adminQuickLookup,
+        icon: ScanSearchIcon,
+      },
       {
         label: "Sản phẩm & Danh mục",
         href: routes.adminProducts,

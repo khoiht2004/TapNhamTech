@@ -26,6 +26,7 @@ export const routes = {
   admin: "/admin",
   adminOrders: "/admin/orders",
   adminProducts: "/admin/products",
+  adminQuickLookup: "/admin/quick-lookup",
   adminLowStock: "/admin/products?stock=low",
   adminOutOfStock: "/admin/products?stock=out",
   adminProductNew: "/admin/products/new",

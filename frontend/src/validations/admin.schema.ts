@@ -23,6 +23,13 @@ export type CloseOrderForm = z.infer<typeof closeOrderSchema>;
 
 // ─── Sản phẩm ────
 
+const variantInventorySchema = z.object({
+  storeId: z.string(),
+  storeName: z.string(),
+  stock: numberInput("Tồn kho chi nhánh"),
+  loadedStock: z.number(),
+});
+
 const variantSchema = z
   .object({
     /** "" = phiên bản mới */
@@ -39,6 +46,7 @@ const variantSchema = z
     salePrice: z.number().min(1, "Giá khuyến mãi phải lớn hơn 0").nullable(),
     stock: numberInput("Tồn kho"),
     loadedStock: z.number(),
+    inventories: z.array(variantInventorySchema).optional(),
     isActive: z.boolean(),
   })
   .refine((v) => v.salePrice === null || v.salePrice < v.price, {

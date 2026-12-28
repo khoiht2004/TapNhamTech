@@ -52,10 +52,10 @@ export function VariantFields({ state }: { state: ProductFormState }) {
                     {...register(`variants.${index}.sku`)}
                   />
                 </div>
-                <div className="sm:col-span-2">
+                <div className="sm:col-span-3">
                   <NumberField control={control} name={`variants.${index}.price`} label="Giá gốc *" suffix="₫" />
                 </div>
-                <div className="sm:col-span-2">
+                <div className="sm:col-span-3">
                   <NumberField
                     control={control}
                     name={`variants.${index}.salePrice`}
@@ -64,9 +64,25 @@ export function VariantFields({ state }: { state: ProductFormState }) {
                     placeholder="Không giảm"
                   />
                 </div>
-                <div className="sm:col-span-2">
-                  <NumberField control={control} name={`variants.${index}.stock`} label="Tồn kho *" />
-                </div>
+                {variant.inventories && variant.inventories.length > 0 ? (
+                  <div className="grid gap-3 rounded-md border border-outline-variant/60 bg-surface-lowest p-3 sm:col-span-6 sm:grid-cols-2">
+                    <p className="typo-label-md text-on-surface-variant sm:col-span-2">
+                      Tồn kho theo từng chi nhánh (Khả dụng hệ thống: {variant.stock ?? 0})
+                    </p>
+                    {variant.inventories.map((inv, sIdx) => (
+                      <NumberField
+                        key={inv.storeId}
+                        control={control}
+                        name={`variants.${index}.inventories.${sIdx}.stock`}
+                        label={`${inv.storeName} *`}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="sm:col-span-2">
+                    <NumberField control={control} name={`variants.${index}.stock`} label="Tồn kho *" />
+                  </div>
+                )}
                 <div className="flex min-h-11 items-center justify-between gap-3 sm:col-span-6">
                   <CheckboxField control={control} name={`variants.${index}.isActive`} label="Đang bán phiên bản này" />
                   {!variant.variantId && variants.length > 1 && (

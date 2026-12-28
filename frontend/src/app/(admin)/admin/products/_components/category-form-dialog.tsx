@@ -17,7 +17,11 @@ type CategoryFormDialogProps = {
 };
 
 export function CategoryFormDialog({ category, tree, onClose }: CategoryFormDialogProps) {
-  const { form, onSubmit, isSaving, hasChildren, parentOptions } = useCategoryForm(category, tree, onClose);
+  const { form, onSubmit, isSaving, hasChildren, parentOptions } = useCategoryForm(
+    category,
+    tree,
+    onClose,
+  );
 
   return (
     <FormDialog
@@ -43,7 +47,7 @@ export function CategoryFormDialog({ category, tree, onClose }: CategoryFormDial
         disabled={hasChildren}
       />
       {hasChildren && (
-        <p className="text-xs text-on-surface-variant">
+        <p className="text-on-surface-variant text-xs">
           Danh mục này đang có danh mục con nên không thể chuyển thành danh mục con.
         </p>
       )}
@@ -51,7 +55,12 @@ export function CategoryFormDialog({ category, tree, onClose }: CategoryFormDial
         control={form.control}
         name="imageUrl"
         render={({ field }) => (
-          <ImageField label="Ảnh danh mục" folder="categories" value={field.value} onChange={field.onChange} />
+          <ImageField
+            label="Ảnh danh mục"
+            folder="categories"
+            value={field.value}
+            onChange={field.onChange}
+          />
         )}
       />
     </FormDialog>

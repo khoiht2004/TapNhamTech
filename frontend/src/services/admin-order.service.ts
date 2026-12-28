@@ -34,7 +34,7 @@ export const adminOrderService = apiSlice.injectEndpoints({
       transformResponse: unwrapData<AdminOrderDetail>,
       providesTags: ["AdminOrder"],
     }),
-    updateOrderStatus: builder.mutation<AdminOrderDetail, { id: string; status: OrderStatus; reason?: string }>({
+    updateOrderStatus: builder.mutation<AdminOrderDetail, { id: string; status: OrderStatus; reason?: string; storeId?: string }>({
       query: ({ id, ...body }) => ({ url: `/admin/orders/${id}/status`, method: "PATCH", body }),
       transformResponse: unwrapData<AdminOrderDetail>,
       // Lỗi cũng tải lại: thường là do người khác vừa đổi trạng thái. Hủy/trả hàng thì hoàn kho, suất sale, coupon

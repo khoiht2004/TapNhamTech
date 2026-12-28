@@ -49,7 +49,7 @@ export function ProductPurchasePanel({
             inStock ? "bg-success-container text-success" : "bg-surface-container text-on-surface-variant",
           )}
         >
-          {inStock ? `Còn hàng (${variant.stock})` : "Tạm hết hàng"}
+          {!inStock ? "Tạm hết hàng" : variant.stock < 10 ? `Chỉ còn ${variant.stock} sản phẩm` : "Còn hàng"}
         </Badge>
         {discount > 0 && <Badge className="rounded-sm bg-sale text-on-sale tabular-nums">Giảm {discount}%</Badge>}
         <span className="font-mono text-xs text-on-surface-variant">SKU: {variant.sku}</span>

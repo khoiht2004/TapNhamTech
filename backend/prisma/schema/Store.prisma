@@ -30,5 +30,29 @@ model Store {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
+  inventories     StoreInventory[]
+  fulfilledOrders Order[]          @relation("FulfilledOrders")
+  pickupOrders    Order[]          @relation("PickupOrders")
+  stockMovements  StockMovement[]
+
   @@map("stores")
+}
+
+// Tồn kho thực tế tại từng chi nhánh (trừ khi nhân viên xác nhận đơn CONFIRMED)
+model StoreInventory {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  publicId  String   @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
+  stock     Int      @default(0)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  storeId Int   @map("store_id") @db.UnsignedInt
+  store   Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  variantId Int            @map("variant_id") @db.UnsignedInt
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, variantId])
+  @@index([variantId, stock])
+  @@index([storeId])
+  @@map("store_inventories")
 }

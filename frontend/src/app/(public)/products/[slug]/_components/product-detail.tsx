@@ -23,9 +23,11 @@ export function ProductDetail({ slug }: { slug: string }) {
   if (detail.isNotFound) {
     return (
       <div className="flex flex-col items-center gap-3 py-20 text-center">
-        <PackageSearchIcon className="size-12 text-on-surface-variant" aria-hidden />
-        <h1 className="typo-title-lg">Không tìm thấy sản phẩm</h1>
-        <p className="text-sm text-on-surface-variant">Sản phẩm có thể đã ngừng bán hoặc đường dẫn không đúng.</p>
+        <PackageSearchIcon className="text-on-surface-variant size-12" aria-hidden />
+        <h1 className="typo-title-lg">Tiếc quá, món bạn tìm chưa có ở đây rồi!</h1>
+        <p className="text-on-surface-variant text-sm">
+          Không tìm được sản phẩm phù hợp với từ khóa hoặc sản phẩm có thể đã ngừng bán.
+        </p>
         <Button asChild className="h-11 px-6">
           <Link href={routes.home}>Về trang chủ</Link>
         </Button>
@@ -53,9 +55,15 @@ export function ProductDetail({ slug }: { slug: string }) {
   return (
     <div className="flex flex-col gap-10">
       <div className="flex flex-col gap-6">
-        <PageBreadcrumb items={breadcrumb} className="max-w-full [&_li:last-child]:max-w-60 [&_li:last-child]:truncate" />
+        <PageBreadcrumb
+          items={breadcrumb}
+          className="max-w-full [&_li:last-child]:max-w-60 [&_li:last-child]:truncate"
+        />
 
-        <section aria-label="Thông tin mua hàng" className="grid items-start gap-12 lg:grid-cols-12">
+        <section
+          aria-label="Thông tin mua hàng"
+          className="grid items-start gap-12 lg:grid-cols-12"
+        >
           <div className="lg:col-span-5">
             <ProductGallery images={product.images} name={product.name} />
           </div>
@@ -77,8 +85,12 @@ export function ProductDetail({ slug }: { slug: string }) {
         </section>
       </div>
 
-      <section id="danh-gia" aria-label="Chi tiết sản phẩm" className="grid scroll-mt-24 items-start gap-8 lg:grid-cols-12">
-        <div className="min-w-0 rounded-lg border border-outline-variant bg-surface-lowest p-4 sm:p-6 lg:col-span-8">
+      <section
+        id="danh-gia"
+        aria-label="Chi tiết sản phẩm"
+        className="grid scroll-mt-24 items-start gap-8 lg:grid-cols-12"
+      >
+        <div className="border-outline-variant bg-surface-lowest min-w-0 rounded-lg border p-4 sm:p-6 lg:col-span-8">
           <ProductInfoTabs product={product} />
         </div>
         <div className="flex flex-col gap-6 lg:sticky lg:top-24 lg:col-span-4">

@@ -43,7 +43,10 @@ const authSlice = createSlice({
         state.isChecked = true;
       })
       .addMatcher(
-        isAnyOf(authService.endpoints.updateAvatar.matchFulfilled, authService.endpoints.removeAvatar.matchFulfilled),
+        isAnyOf(
+          authService.endpoints.updateAvatar.matchFulfilled,
+          authService.endpoints.removeAvatar.matchFulfilled,
+        ),
         (state, action) => {
           state.user = action.payload;
         },

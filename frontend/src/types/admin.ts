@@ -8,14 +8,33 @@ type AdminListParams = { search?: string; page?: number; limit?: number };
 
 // ─── Đơn hàng ────
 
+export type FulfillmentStoreItem = {
+  productName: string;
+  variantName: string;
+  sku: string;
+  required: number;
+  available: number;
+};
+
+export type FulfillmentStore = {
+  id: string;
+  name: string;
+  canFulfill: boolean;
+  items?: FulfillmentStoreItem[];
+  missingItems: { productName: string; variantName: string; required: number; available: number }[];
+};
+
 export type AdminOrder = Order & {
   customerEmail: string;
+  pickupStore?: { id: string; name: string } | null;
+  fulfilledStore?: { id: string; name: string } | null;
   /** Các trạng thái được phép chuyển sang, rỗng = đơn đã kết thúc */
   nextStatuses: OrderStatus[];
 };
 
 /** GET /admin/orders/:id */
 export type AdminOrderDetail = AdminOrder & {
+  fulfillmentStores?: FulfillmentStore[];
   history: (OrderDetail["history"][number] & { changedBy: string | null })[];
 };
 
@@ -72,16 +91,25 @@ export type AdminProduct = {
   maxPrice: number;
   stock: number;
   hasLowStock: boolean;
+  storeStocks?: { storeId: string; storeName: string; stock: number }[];
 };
 
 export type AdminProductListParams = AdminListParams & {
   status?: ProductStatus | "all";
   category?: string;
+  brand?: string;
+  store?: string;
   /** low = sắp hết, out = hết hàng */
   stock?: StockFilter;
 };
 
 export type StockFilter = "low" | "out";
+
+export type VariantStoreInventory = {
+  storeId: string;
+  storeName: string;
+  stock: number;
+};
 
 type AdminVariant = {
   id: string;
@@ -90,6 +118,7 @@ type AdminVariant = {
   price: number;
   salePrice: number | null;
   stock: number;
+  inventories?: VariantStoreInventory[];
   isActive: boolean;
 };
 
@@ -123,12 +152,38 @@ export type SaveProductBody = {
   images: { id?: string; url: string }[];
   specs: { label: string; value: string }[];
   /** loadedStock = tồn kho lúc mở form, server chỉ cộng/trừ phần chênh lệch */
-  variants: (Omit<AdminVariant, "id"> & { id?: string; loadedStock: number })[];
+  variants: (Omit<AdminVariant, "id" | "inventories" | "stock"> & {
+    id?: string;
+    stock?: number;
+    loadedStock: number;
+    inventories?: { storeId: string; stock: number; loadedStock: number }[];
+  })[];
   /** Lý do điều chỉnh tồn kho, ghi vào lịch sử kho */
   stockNote?: string;
 };
 
-export type StockReason = "INITIAL" | "ORDER" | "ORDER_RELEASE" | "ADMIN_ADJUST";
+export type QuickLookupItem = {
+  id: string;
+  sku: string;
+  name: string;
+  price: number;
+  salePrice: number | null;
+  sellingPrice: number;
+  stock: number;
+  isActive: boolean;
+  product: {
+    id: string;
+    name: string;
+    slug: string;
+    status: ProductStatus;
+    thumbnailUrl: string | null;
+    category: string;
+    brand: string | null;
+  };
+  inventories: VariantStoreInventory[];
+};
+
+export type StockReason = "INITIAL" | "ORDER" | "ORDER_CONFIRMED" | "ORDER_RELEASE" | "ADMIN_ADJUST";
 
 /** GET /admin/products/:id/stock-movements */
 export type StockMovement = {
@@ -139,6 +194,7 @@ export type StockMovement = {
   note: string | null;
   createdAt: string;
   variant: { id: string; sku: string; name: string };
+  store?: { id: string; name: string } | null;
   order: { id: string; code: string } | null;
   /** Tên hoặc email người thao tác */
   actor: string | null;

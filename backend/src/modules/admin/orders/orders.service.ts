@@ -2,6 +2,7 @@ import type { DeliveryMethod, OrderStatus, Prisma } from "@generated/prisma/clie
 import { Messages } from "@src/constants/index.js";
 import { AppError } from "@src/errors/app-error.js";
 import { prisma } from "@src/lib/prisma.js";
+import { recordStock } from "@src/modules/inventory/stock-movement.js";
 import { orderSelect, toOrder } from "@src/modules/order/order.service.js";
 import { releaseOrder } from "@src/modules/order/release-order.js";
 import { vnDayStart, vnMonthStart, vnToday, vnYearStart } from "@src/utils/vn-time.js";
@@ -42,11 +43,18 @@ export function nextStatuses(status: OrderStatus, deliveryMethod: DeliveryMethod
   }
 }
 
-const adminOrderSelect = { ...orderSelect, user: { select: { email: true } } } satisfies Prisma.OrderSelect;
+const adminOrderSelect = {
+  ...orderSelect,
+  user: { select: { email: true } },
+  pickupStore: { select: { publicId: true, name: true } },
+  fulfilledStore: { select: { publicId: true, name: true } },
+} satisfies Prisma.OrderSelect;
 
-const toAdminOrder = ({ user, ...order }: Prisma.OrderGetPayload<{ select: typeof adminOrderSelect }>) => ({
+const toAdminOrder = ({ user, pickupStore, fulfilledStore, ...order }: Prisma.OrderGetPayload<{ select: typeof adminOrderSelect }>) => ({
   ...toOrder(order),
   customerEmail: user.email,
+  pickupStore: pickupStore && { id: pickupStore.publicId, name: pickupStore.name },
+  fulfilledStore: fulfilledStore && { id: fulfilledStore.publicId, name: fulfilledStore.name },
   nextStatuses: nextStatuses(order.status, order.deliveryMethod),
 });
 
@@ -104,6 +112,14 @@ class AdminOrdersService {
       where: { publicId },
       select: {
         ...adminOrderSelect,
+        items: {
+          orderBy: { id: "asc" },
+          select: {
+            ...orderSelect.items.select,
+            sku: true,
+            variantId: true,
+          },
+        },
         statusHistory: {
           orderBy: [{ createdAt: "asc" }, { id: "asc" }],
           select: {
@@ -118,9 +134,17 @@ class AdminOrdersService {
     });
     if (!order) throw AppError.notFound(Messages.ORDER_NOT_FOUND);
 
-    const { statusHistory, ...rest } = order;
+    // Nếu đơn đang PENDING, trả thêm danh sách chi nhánh + trạng thái đủ/thiếu hàng cho từng món
+    const fulfillmentStores =
+      order.status === "PENDING" ? await this.getFulfillmentStores(order.items) : undefined;
+
+    const { statusHistory, items, ...rest } = order;
     return {
-      ...toAdminOrder(rest),
+      ...toAdminOrder({
+        ...rest,
+        items: items.map(({ variantId: _variantId, sku: _sku, ...i }) => i),
+      }),
+      ...(fulfillmentStores && { fulfillmentStores }),
       history: statusHistory.map(({ publicId: id, toStatus, changedBy, ...h }) => ({
         id,
         status: toStatus,
@@ -130,24 +154,107 @@ class AdminOrdersService {
     };
   }
 
-  async updateStatus(adminId: number, publicId: string, { status, reason }: UpdateOrderStatusDto) {
+  private async getFulfillmentStores(
+    items: { productName: string; variantName: string; sku: string; variantId: number | null; quantity: number }[],
+  ) {
+    const variantIds = items.flatMap((i) => (i.variantId ? [i.variantId] : []));
+    const [stores, inventories] = await Promise.all([
+      prisma.store.findMany({ where: { isActive: true }, orderBy: { id: "asc" }, select: { id: true, publicId: true, name: true } }),
+      variantIds.length
+        ? prisma.storeInventory.findMany({
+            where: { variantId: { in: variantIds } },
+            select: { storeId: true, variantId: true, stock: true },
+          })
+        : [],
+    ]);
+
+    return stores.map((store) => {
+      const storeItems = items.flatMap((item) => {
+        if (!item.variantId) return [];
+        const available =
+          inventories.find((inv) => inv.storeId === store.id && inv.variantId === item.variantId)?.stock ?? 0;
+        return [
+          {
+            productName: item.productName,
+            variantName: item.variantName,
+            sku: item.sku,
+            required: item.quantity,
+            available,
+          },
+        ];
+      });
+      const missingItems = storeItems.filter((i) => i.available < i.required);
+      return {
+        id: store.publicId,
+        name: store.name,
+        canFulfill: missingItems.length === 0,
+        items: storeItems,
+        missingItems,
+      };
+    });
+  }
+
+  async updateStatus(adminId: number, publicId: string, { status, reason, storeId }: UpdateOrderStatusDto) {
     await prisma.$transaction(async (tx) => {
       const order = await tx.order.findUnique({
         where: { publicId },
-        select: { id: true, status: true, deliveryMethod: true },
+        select: {
+          id: true,
+          status: true,
+          deliveryMethod: true,
+          items: { select: { variantId: true, productName: true, variantName: true, quantity: true } },
+        },
       });
       if (!order) throw AppError.notFound(Messages.ORDER_NOT_FOUND);
       if (!nextStatuses(order.status, order.deliveryMethod).includes(status)) {
         throw AppError.conflict(Messages.ORDER_STATUS_INVALID);
       }
 
+      let confirmedStore: { id: number; name: string } | null = null;
+      if (status === "CONFIRMED") {
+        const store = storeId
+          ? await tx.store.findFirst({ where: { publicId: storeId, isActive: true }, select: { id: true, name: true } })
+          : null;
+        if (!store) throw AppError.badRequest(Messages.STORE_INVALID);
+        confirmedStore = store;
+      }
+
       // Trạng thái cũ nằm trong điều kiện UPDATE: 2 nhân viên bấm cùng lúc thì chỉ 1 người thành công
       const isClosing = status === "CANCELLED" || status === "RETURNED";
       const { count } = await tx.order.updateMany({
         where: { id: order.id, status: order.status },
-        data: { status, ...(isClosing && { cancelReason: reason }) },
+        data: {
+          status,
+          ...(confirmedStore && { fulfilledStoreId: confirmedStore.id }),
+          ...(isClosing && { cancelReason: reason }),
+        },
       });
       if (count === 0) throw AppError.conflict(Messages.ORDER_STATUS_INVALID);
+
+      if (confirmedStore) {
+        // Sắp theo variantId để khóa dòng đồng nhất, tránh deadlock khi xác nhận nhiều đơn song song
+        for (const item of [...order.items].sort((a, b) => (a.variantId ?? 0) - (b.variantId ?? 0))) {
+          if (item.variantId === null) continue;
+          const { count: invCount } = await tx.storeInventory.updateMany({
+            where: { storeId: confirmedStore.id, variantId: item.variantId, stock: { gte: item.quantity } },
+            data: { stock: { decrement: item.quantity } },
+          });
+          if (invCount === 0) {
+            throw AppError.conflict(
+              `Chi nhánh "${confirmedStore.name}" không đủ tồn kho cho "${item.productName} (${item.variantName})"`,
+            );
+          }
+          await recordStock(tx, {
+            variantId: item.variantId,
+            storeId: confirmedStore.id,
+            change: -item.quantity,
+            reason: "ORDER_CONFIRMED",
+            orderId: order.id,
+            userId: adminId,
+            note: `Xuất kho từ ${confirmedStore.name}`,
+          });
+        }
+      }
 
       if (isClosing) await releaseOrder(tx, order.id, adminId);
       if (status === "DELIVERED") {
@@ -157,12 +264,17 @@ class AdminOrdersService {
           data: { status: "PAID", paidAt: new Date() },
         });
       }
+      const note = confirmedStore
+        ? `${STATUS_NOTE[status]} (xuất từ ${confirmedStore.name})`
+        : reason
+          ? `${STATUS_NOTE[status]}: ${reason}`
+          : STATUS_NOTE[status];
       await tx.orderStatusHistory.create({
         data: {
           orderId: order.id,
           fromStatus: order.status,
           toStatus: status,
-          note: reason ? `${STATUS_NOTE[status]}: ${reason}` : STATUS_NOTE[status],
+          note,
           changedById: adminId,
         },
       });

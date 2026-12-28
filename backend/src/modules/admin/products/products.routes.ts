@@ -8,6 +8,7 @@ const router = Router();
 router.get("/", controller.list);
 router.get("/spec-labels", controller.listSpecLabels);
 router.get("/variants", controller.searchVariants);
+router.get("/quick-lookup", controller.quickLookup);
 router.get("/:id", controller.detail);
 router.get("/:id/stock-movements", controller.listStockMovements);
 router.post("/", validate(saveProductSchema), controller.create);

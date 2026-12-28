@@ -48,6 +48,7 @@ const columns: Column<StockMovement>[] = [
     cell: (m) => (
       <span className="flex min-w-40 flex-col whitespace-normal">
         {STOCK_REASON[m.reason]}
+        {m.store && <span className="text-xs font-medium text-primary">{m.store.name}</span>}
         {m.order && <span className="font-mono text-xs text-on-surface-variant">Đơn {m.order.code}</span>}
         {m.note && <span className="text-xs text-on-surface-variant">{m.note}</span>}
       </span>

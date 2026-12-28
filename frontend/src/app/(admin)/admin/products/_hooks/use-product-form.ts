@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { routes } from "@/config/routes";
@@ -10,6 +10,7 @@ import {
   useGetAdminCategoriesQuery,
   useUpdateProductMutation,
 } from "@/services/admin-product.service";
+import { useGetStoreInfoQuery } from "@/services/store.service";
 import { KEEP_FIELDS } from "@/lib/form";
 import { getErrorMessage } from "@/services/base-query";
 import type { AdminProductDetail, SaveProductBody } from "@/types";
@@ -30,7 +31,11 @@ const EMPTY_VARIANT: ProductFormInput["variants"][number] = {
   isActive: true,
 };
 
-function toFormValues(product: AdminProductDetail | null): ProductFormInput {
+function toFormValues(
+  product: AdminProductDetail | null,
+  stores: { id: string; name: string }[] = [],
+): ProductFormInput {
+  const emptyInventories = stores.map((s) => ({ storeId: s.id, storeName: s.name, stock: 0, loadedStock: 0 }));
   if (!product) {
     return {
       name: "",
@@ -41,7 +46,7 @@ function toFormValues(product: AdminProductDetail | null): ProductFormInput {
       status: "ACTIVE",
       images: [],
       specs: [],
-      variants: [{ ...EMPTY_VARIANT, name: "Mặc định" }],
+      variants: [{ ...EMPTY_VARIANT, name: "Mặc định", inventories: emptyInventories }],
       stockNote: "",
     };
   }
@@ -54,7 +59,12 @@ function toFormValues(product: AdminProductDetail | null): ProductFormInput {
     status: product.status,
     images: product.images.map(({ id, url }) => ({ imageId: id, url })),
     specs: product.specs,
-    variants: product.variants.map(({ id, ...v }) => ({ ...v, variantId: id, loadedStock: v.stock })),
+    variants: product.variants.map(({ id, inventories, ...v }) => ({
+      ...v,
+      variantId: id,
+      loadedStock: v.stock,
+      inventories: inventories?.map((inv) => ({ ...inv, loadedStock: inv.stock })) ?? emptyInventories,
+    })),
     stockNote: "",
   };
 }
@@ -65,7 +75,14 @@ const toBody = ({ brandId, images, specs, variants, stockNote, ...rest }: Produc
   brandId: brandId === NO_BRAND ? null : brandId,
   images: images.map(({ imageId, url }) => ({ id: imageId || undefined, url })),
   specs: specs.filter((s) => s.value),
-  variants: variants.map(({ variantId, ...v }) => ({ ...v, id: variantId || undefined })),
+  variants: variants.map(({ variantId, inventories, stock, ...v }) => ({
+    ...v,
+    id: variantId || undefined,
+    stock: inventories?.length ? inventories.reduce((sum, i) => sum + i.stock, 0) : stock,
+    ...(inventories?.length && {
+      inventories: inventories.map(({ storeId, stock: s, loadedStock }) => ({ storeId, stock: s, loadedStock })),
+    }),
+  })),
 });
 
 /** product = null → thêm mới */
@@ -73,28 +90,44 @@ export function useProductForm(product: AdminProductDetail | null) {
   const router = useRouter();
   const categories = useGetAdminCategoriesQuery();
   const brands = useGetAdminBrandsQuery();
+  const { data: storeInfo } = useGetStoreInfoQuery();
+  const stores = useMemo(() => storeInfo?.stores ?? [], [storeInfo?.stores]);
   const [create, { isLoading: isCreating }] = useCreateProductMutation();
   const [update, { isLoading: isUpdating }] = useUpdateProductMutation();
 
   const form = useForm<ProductFormInput, unknown, ProductFormOutput>({
     resolver: zodResolver(productSchema),
-    defaultValues: toFormValues(product),
+    defaultValues: toFormValues(product, stores),
   });
   const variants = useFieldArray({ control: form.control, name: "variants" });
   const [isSpecsOpen, setSpecsOpen] = useState(false);
+
+  // Khi danh sách chi nhánh tải xong ở chế độ thêm mới, điền sẵn danh sách chi nhánh cho các variant chưa có
+  useEffect(() => {
+    if (stores.length === 0) return;
+    const currentVariants = form.getValues("variants");
+    currentVariants.forEach((v, idx) => {
+      if (!v.inventories || v.inventories.length === 0) {
+        form.setValue(
+          `variants.${idx}.inventories`,
+          stores.map((s) => ({ storeId: s.id, storeName: s.name, stock: 0, loadedStock: 0 })),
+        );
+      }
+    });
+  }, [stores, form]);
 
   const onSubmit = form.handleSubmit(
     async (values) => {
       try {
         if (product) {
           // Nạp lại form: phiên bản mới đã có id, tồn kho là số mới nhất
-          form.reset(toFormValues(await update({ id: product.id, body: toBody(values) }).unwrap()), KEEP_FIELDS);
+          form.reset(toFormValues(await update({ id: product.id, body: toBody(values) }).unwrap(), stores), KEEP_FIELDS);
           toast.success("Đã lưu sản phẩm");
         } else {
           const created = await create(toBody(values)).unwrap();
           toast.success("Đã thêm sản phẩm", { description: created.name });
           // Next giữ lại trang cũ trong bộ nhớ: lần sau mở "Thêm sản phẩm" phải là form trống
-          form.reset(toFormValues(null), KEEP_FIELDS);
+          form.reset(toFormValues(null, stores), KEEP_FIELDS);
           router.replace(routes.adminProduct(created.id));
         }
       } catch (error) {
@@ -115,7 +148,11 @@ export function useProductForm(product: AdminProductDetail | null) {
     isSpecsOpen,
     setSpecsOpen,
     variants: variants.fields,
-    addVariant: () => variants.append(EMPTY_VARIANT),
+    addVariant: () =>
+      variants.append({
+        ...EMPTY_VARIANT,
+        inventories: stores.map((s) => ({ storeId: s.id, storeName: s.name, stock: 0, loadedStock: 0 })),
+      }),
     /** Chỉ bỏ được phiên bản chưa lưu. Phiên bản đã lưu thì tắt bán vì đơn cũ còn dùng */
     removeVariant: variants.remove,
     categoryOptions: toCategoryTree(categories.data ?? []).flatMap((root) => [

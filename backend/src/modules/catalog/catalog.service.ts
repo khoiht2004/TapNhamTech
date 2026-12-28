@@ -1,4 +1,5 @@
 import { Prisma } from "@generated/prisma/client.js";
+import { CLIENT_LOW_STOCK_THRESHOLD } from "@src/constants/commerce.js";
 import { Messages } from "@src/constants/messages.js";
 import { AppError } from "@src/errors/app-error.js";
 import { prisma } from "@src/lib/prisma.js";
@@ -475,7 +476,8 @@ class CatalogService {
         sku: v.sku,
         name: v.name,
         ...resolvePrice(v),
-        stock: v.stock,
+        // Chỉ trả số lượng chính xác khi < 10; >= 10 giữ ở mức 10 để client chỉ hiện "Còn hàng"
+        stock: Math.min(v.stock, CLIENT_LOW_STOCK_THRESHOLD),
         options,
       };
     });

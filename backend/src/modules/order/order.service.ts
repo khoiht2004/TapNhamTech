@@ -475,13 +475,14 @@ class OrderService {
     if (dto.deliveryMethod === "STORE") {
       const store = await db.store.findFirst({
         where: { publicId: dto.storeId, isActive: true },
-        select: { name: true, street: true, ward: true, province: true },
+        select: { id: true, name: true, street: true, ward: true, province: true },
       });
       if (!store) throw AppError.badRequest(Messages.STORE_INVALID);
-      const { name, street, ward, province } = store;
+      const { id: pickupStoreId, name, street, ward, province } = store;
       return {
         recipientName: dto.recipientName,
         phone: dto.phone,
+        pickupStoreId,
         storeName: name,
         street,
         ward,
@@ -503,7 +504,7 @@ class OrderService {
     return address;
   }
 
-  /** TNT + yymmdd (giờ VN) + 6 số ngẫu nhiên: không lộ số đơn trong ngày */
+  /** yymmdd (giờ VN) + 6 số ngẫu nhiên: không lộ số đơn trong ngày. Đơn seed cũ có tiền tố TNT */
   private generateCode() {
     const vnDate = new Date(Date.now() + 7 * 3_600_000)
       .toISOString()

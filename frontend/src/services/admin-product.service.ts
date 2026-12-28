@@ -16,6 +16,7 @@ import type {
   SaveProductBody,
   SpecLabel,
   VariantOption,
+  QuickLookupItem,
   StockMovement,
   StockMovementParams,
 } from "@/types";
@@ -69,6 +70,11 @@ export const adminProductService = apiSlice.injectEndpoints({
     searchVariants: builder.query<VariantOption[], string>({
       query: (search) => ({ url: "/admin/products/variants", params: { search } }),
       transformResponse: unwrapData<VariantOption[]>,
+      providesTags: ["AdminProduct"],
+    }),
+    quickLookupProducts: builder.query<QuickLookupItem[], string>({
+      query: (q) => ({ url: "/admin/products/quick-lookup", params: { q } }),
+      transformResponse: unwrapData<QuickLookupItem[]>,
       providesTags: ["AdminProduct"],
     }),
     createProduct: builder.mutation<AdminProductDetail, SaveProductBody>({
@@ -185,6 +191,7 @@ export const {
   useSetBrandActiveMutation,
   useGetSpecLabelsQuery,
   useSearchVariantsQuery,
+  useQuickLookupProductsQuery,
   useCreateProductMutation,
   useUpdateProductMutation,
   useSetProductStatusMutation,

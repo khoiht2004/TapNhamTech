@@ -16,6 +16,7 @@ import { summarizeItems } from "@/utils/order";
 import { useAdminOrders } from "../_hooks/use-admin-orders";
 import { useOrderStatus } from "../_hooks/use-order-status";
 import { CloseOrderDialog } from "./close-order-dialog";
+import { ConfirmOrderDialog } from "./confirm-order-dialog";
 import { OrderDetailSheet } from "./order-detail-sheet";
 import { OrderStatsSection } from "./order-stats";
 import { OrderStatusSelect } from "./order-status-select";
@@ -145,6 +146,13 @@ export function OrdersView() {
         isLoading={status.isUpdating}
         onClose={status.cancelClosing}
         onConfirm={status.confirmClosing}
+      />
+      <ConfirmOrderDialog
+        key={`confirm-${status.confirming?.id ?? "none"}`}
+        order={status.confirming}
+        isLoading={status.isUpdating}
+        onClose={status.cancelConfirming}
+        onConfirm={status.confirmOrder}
       />
     </AdminPage>
   );

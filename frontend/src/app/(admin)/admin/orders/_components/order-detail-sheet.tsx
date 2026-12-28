@@ -92,6 +92,9 @@ export function OrderDetailSheet({
                   )}
                   {formatAddress(order)}
                 </Info>
+                {order.fulfilledStore && (
+                  <Info label="Chi nhánh xuất kho">{order.fulfilledStore.name}</Info>
+                )}
                 {order.payment && (
                   <Info label="Thanh toán">
                     {PAYMENT_METHOD_LABEL[order.payment.method]}

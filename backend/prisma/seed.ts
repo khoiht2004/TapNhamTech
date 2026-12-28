@@ -572,15 +572,35 @@ async function seedCouponWallets(customers: { id: number }[], coupons: { id: num
   log(`${count} mã trong kho coupon của khách`);
 }
 
-/** Mốc đầu của lịch sử kho và điểm đánh giá lưu sẵn (seed ghi thẳng bảng, không qua service) */
+/** Mốc đầu của lịch sử kho, tồn kho từng chi nhánh và điểm đánh giá lưu sẵn */
 async function seedStockAndRatings() {
-  const variants = await prisma.productVariant.findMany({ select: { id: true, stock: true } });
+  const [variants, stores] = await Promise.all([
+    prisma.productVariant.findMany({ select: { id: true, stock: true } }),
+    prisma.store.findMany({ where: { isActive: true }, orderBy: { id: "asc" }, select: { id: true } }),
+  ]);
   await prisma.stockMovement.createMany({
     data: variants.map(({ id, stock }) => ({ variantId: id, change: stock, stockAfter: stock, reason: "INITIAL" as const })),
   });
+  if (stores.length > 0) {
+    const storeRows = variants.flatMap(({ id: variantId, stock }, idx) =>
+      stores.map(({ id: storeId }, sIdx) => {
+        // Cố tình tạo vài biến thể hết hàng ở chi nhánh 1 để test tra cứu chéo chi nhánh
+        const branchStock =
+          stores.length >= 2 && idx % 5 === 0
+            ? sIdx === 0
+              ? 0
+              : stock
+            : sIdx === 0
+              ? stock - (stores.length - 1) * Math.floor(stock / stores.length)
+              : Math.floor(stock / stores.length);
+        return { storeId, variantId, stock: branchStock };
+      }),
+    );
+    await prisma.storeInventory.createMany({ data: storeRows, skipDuplicates: true });
+  }
   const products = await prisma.product.findMany({ select: { id: true } });
   await recalcProductRatings(prisma, products.map((p) => p.id));
-  log(`${variants.length} dòng lịch sử kho ban đầu, đã tính điểm đánh giá`);
+  log(`${variants.length} dòng lịch sử kho ban đầu, đã chia tồn kho cho ${stores.length} chi nhánh & tính điểm đánh giá`);
 }
 
 async function main() {

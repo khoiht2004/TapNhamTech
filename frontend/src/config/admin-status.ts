@@ -60,6 +60,7 @@ export const PROMOTION_DATE_RANGE = { minDate: "2025-01-01", maxDate: "2035-12-3
 export const STOCK_REASON: Record<StockReason, string> = {
   INITIAL: "Tồn ban đầu",
   ORDER: "Khách đặt hàng",
+  ORDER_CONFIRMED: "Xuất kho chi nhánh",
   ORDER_RELEASE: "Hủy/hoàn đơn",
   ADMIN_ADJUST: "Điều chỉnh tay",
 };

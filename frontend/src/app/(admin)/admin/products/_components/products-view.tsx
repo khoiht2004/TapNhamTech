@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { EyeIcon, EyeOffIcon, PencilIcon, PlusIcon, TriangleAlertIcon } from "lucide-react";
 import { AdminPage } from "@/components/admin/admin-page";
@@ -11,17 +12,20 @@ import { Pagination } from "@/components/common/pagination";
 import { SearchInput } from "@/components/common/search-input";
 import { SelectFilter } from "@/components/common/select-filter";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PRODUCT_STATUS } from "@/config/admin-status";
 import { routes } from "@/config/routes";
+import { cn } from "@/lib/utils";
 import type { AdminProduct } from "@/types";
 import { formatPrice } from "@/utils/format";
+import { useGetAdminBrandsQuery } from "@/services/admin-product.service";
 import { useAdminProducts, type ProductFilter } from "../_hooks/use-admin-products";
 import { useCategories } from "../_hooks/use-categories";
 import { BrandPanel } from "./brand-panel";
 import { CategoryPanel } from "./category-panel";
 
 const FILTERS: { value: ProductFilter; label: string }[] = [
-  { value: "all", label: "Tất cả" },
+  { value: "all", label: "Tất cả trạng thái" },
   { value: "ACTIVE", label: "Đang bán" },
   { value: "DRAFT", label: "Bản nháp" },
   { value: "HIDDEN", label: "Đang ẩn" },
@@ -29,10 +33,35 @@ const FILTERS: { value: ProductFilter; label: string }[] = [
   { value: "outOfStock", label: "Hết hàng" },
 ];
 
+type Tab = "products" | "taxonomy";
+
 export function ProductsView() {
   const products = useAdminProducts();
   const categories = useCategories();
   const { list, data } = products;
+  const [tab, setTab] = useState<Tab>("products");
+
+  /** Danh mục con thụt vào dưới nhóm cha để chọn nhanh trong 1 ô */
+  const categoryOptions = useMemo(
+    () => [
+      { value: "all", label: "Tất cả danh mục" },
+      ...categories.tree.flatMap((root) => [
+        { value: root.id, label: root.name },
+        ...root.children.map((c) => ({ value: c.id, label: c.name, indent: true })),
+      ]),
+    ],
+    [categories.tree],
+  );
+  const { data: brands } = useGetAdminBrandsQuery();
+  const brandOptions = useMemo(
+    () => [
+      { value: "all", label: "Tất cả thương hiệu" },
+      ...[...(brands ?? [])]
+        .sort((a, b) => a.name.localeCompare(b.name, "vi"))
+        .map((b) => ({ value: b.id, label: b.name })),
+    ],
+    [brands],
+  );
 
   const columns: Column<AdminProduct>[] = [
     {
@@ -40,14 +69,14 @@ export function ProductsView() {
       cell: (p) => (
         <Link
           href={routes.adminProduct(p.id)}
-          className="group flex min-w-52 items-center gap-3 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="group focus-visible:ring-ring/50 flex min-w-52 items-center gap-3 rounded-sm outline-none focus-visible:ring-3"
         >
           <ProductThumb url={p.thumbnailUrl} />
           <span className="flex min-w-0 flex-col">
-            <span className="line-clamp-2 typo-title-sm whitespace-normal text-on-surface group-hover:text-primary">
+            <span className="typo-title-sm text-on-surface group-hover:text-primary line-clamp-2 whitespace-normal">
               {p.name}
             </span>
-            <span className="text-xs whitespace-normal text-on-surface-variant">
+            <span className="text-on-surface-variant text-xs whitespace-normal">
               {p.category} · <span className="font-mono">{p.sku}</span>
               {p.variantCount > 1 && ` +${p.variantCount - 1} phiên bản`}
             </span>
@@ -61,7 +90,9 @@ export function ProductsView() {
         <span className="tabular-nums">
           {formatPrice(p.minPrice)}
           {p.maxPrice > p.minPrice && (
-            <span className="block text-xs text-on-surface-variant">đến {formatPrice(p.maxPrice)}</span>
+            <span className="text-on-surface-variant block text-xs">
+              đến {formatPrice(p.maxPrice)}
+            </span>
           )}
         </span>
       ),
@@ -69,10 +100,31 @@ export function ProductsView() {
     {
       header: "Tồn kho",
       cell: (p) => (
-        <span className="flex flex-col tabular-nums">
-          {p.stock}
+        <span className="flex min-w-48 flex-col gap-1 tabular-nums">
+          <span className="typo-title-sm text-on-surface">{p.stock}</span>
+          {p.storeStocks && p.storeStocks.length > 0 && (
+            <span className="flex gap-1">
+              {p.storeStocks.map((s) => (
+                <span
+                  key={s.storeId}
+                  title={s.storeName}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs whitespace-nowrap",
+                    s.stock === 0
+                      ? "border-destructive/30 bg-destructive/5 text-destructive"
+                      : "border-outline-variant bg-surface-low text-on-surface-variant",
+                  )}
+                >
+                  <span className="truncate">
+                    {s.storeName.replace(/^Cửa hàng\s+(TNT\s+)?/i, "")}
+                  </span>
+                  <span className="font-medium">{s.stock === 0 ? "Hết" : s.stock}</span>
+                </span>
+              ))}
+            </span>
+          )}
           {(p.hasLowStock || p.stock === 0) && (
-            <span className="flex items-center gap-1 text-xs text-destructive">
+            <span className="text-destructive flex items-center gap-1 text-xs">
               <TriangleAlertIcon className="size-3.5" aria-hidden />
               {p.stock === 0 ? "Hết hàng" : p.variantCount > 1 ? "Có bản sắp hết" : "Sắp hết"}
             </span>
@@ -119,36 +171,50 @@ export function ProductsView() {
         </Button>
       }
     >
-      <div className="grid items-start gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <CategoryPanel state={categories} selected={products.category} onSelect={products.changeCategory} />
-          <BrandPanel />
-        </div>
+      <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="gap-5">
+        <TabsList
+          variant="line"
+          className="border-outline-variant h-auto w-full scrollbar-none justify-start overflow-x-auto overflow-y-hidden border-b"
+        >
+          <TabsTrigger value="products" className="h-11 flex-none px-2.5 sm:px-4">
+            Sản phẩm
+            {data && <span className="text-on-surface-variant">({data.pagination.total})</span>}
+          </TabsTrigger>
+          <TabsTrigger value="taxonomy" className="h-11 flex-none px-2.5 sm:px-4">
+            Danh mục & Thương hiệu
+          </TabsTrigger>
+        </TabsList>
 
-        <div className="flex min-w-0 flex-col gap-6">
-          <Panel
-            title="Danh sách sản phẩm"
-            description={data && `${data.pagination.total} sản phẩm`}
-            flush
-            actions={
-              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-                <SearchInput
-                  label="Tìm sản phẩm"
-                  placeholder="Tên hoặc SKU"
-                  value={list.keyword}
-                  onChange={list.changeKeyword}
-                  className="sm:w-64"
-                />
-                <SelectFilter
-                  label="Lọc sản phẩm"
-                  value={products.filter}
-                  options={FILTERS}
-                  onChange={products.changeFilter}
-                  className="sm:w-40"
-                />
-              </div>
-            }
-          >
+        <TabsContent value="products" className="flex min-w-0 flex-col gap-4">
+          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-[minmax(0,1fr)_13rem_13rem_11rem]">
+            <SearchInput
+              label="Tìm sản phẩm"
+              placeholder="Tìm theo tên hoặc SKU"
+              value={list.keyword}
+              onChange={list.changeKeyword}
+              className="sm:col-span-3 lg:col-span-1"
+            />
+            <SelectFilter
+              label="Lọc theo danh mục"
+              value={products.category}
+              options={categoryOptions}
+              onChange={products.changeCategory}
+            />
+            <SelectFilter
+              label="Lọc theo thương hiệu"
+              value={products.brand}
+              options={brandOptions}
+              onChange={products.changeBrand}
+            />
+            <SelectFilter
+              label="Lọc theo trạng thái"
+              value={products.filter}
+              options={FILTERS}
+              onChange={products.changeFilter}
+            />
+          </div>
+
+          <Panel title={`Danh sách sản phẩm`} flush>
             <DataTable
               caption="Danh sách sản phẩm"
               columns={columns}
@@ -160,10 +226,26 @@ export function ProductsView() {
             />
           </Panel>
           {data && (
-            <Pagination pagination={data.pagination} isFetching={products.isFetching} onChange={list.changePage} />
+            <Pagination
+              pagination={data.pagination}
+              isFetching={products.isFetching}
+              onChange={list.changePage}
+            />
           )}
-        </div>
-      </div>
+        </TabsContent>
+
+        <TabsContent value="taxonomy" className="grid items-start gap-6 xl:grid-cols-2">
+          <CategoryPanel
+            state={categories}
+            selected={products.category}
+            onSelect={(id) => {
+              products.changeCategory(id);
+              setTab("products");
+            }}
+          />
+          <BrandPanel />
+        </TabsContent>
+      </Tabs>
     </AdminPage>
   );
 }

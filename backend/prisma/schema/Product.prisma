@@ -69,6 +69,7 @@ model ProductVariant {
   cartItems       CartItem[]
   orderItems      OrderItem[]
   flashSaleItems  FlashSaleItem[]
+  inventories     StoreInventory[]
   // Màu sắc, bộ nhớ... phân biệt variant này (xem Attribute.prisma)
   attributeValues VariantAttributeValue[]
   stockMovements  StockMovement[]

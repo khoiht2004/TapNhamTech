@@ -5,6 +5,7 @@ import { parseQuery } from "@src/utils/parse-query.js";
 import {
   listAdminProductsQuerySchema,
   listStockMovementsQuerySchema,
+  quickLookupQuerySchema,
   searchVariantsQuerySchema,
   specLabelsQuerySchema,
   type SaveProductDto,
@@ -28,6 +29,11 @@ export async function listSpecLabels(req: Request, res: Response) {
 export async function searchVariants(req: Request, res: Response) {
   const { search } = parseQuery(searchVariantsQuerySchema, req.query);
   res.success(HttpStatus.OK, await adminProductsService.searchVariants(search));
+}
+
+export async function quickLookup(req: Request, res: Response) {
+  const { q } = parseQuery(quickLookupQuerySchema, req.query);
+  res.success(HttpStatus.OK, await adminProductsService.quickLookup(q));
 }
 
 export async function detail(req: Request<IdParams>, res: Response) {

@@ -1,6 +1,7 @@
 enum StockReason {
   INITIAL // Tồn kho lúc tạo phiên bản
-  ORDER // Khách đặt hàng
+  ORDER // Khách đặt hàng (giữ chỗ toàn hệ thống)
+  ORDER_CONFIRMED // Nhân viên xác nhận xuất kho tại chi nhánh
   ORDER_RELEASE // Đơn bị hủy hoặc hoàn: trả lại kho
   ADMIN_ADJUST // Admin sửa tồn kho
 }
@@ -18,6 +19,9 @@ model StockMovement {
   variantId Int            @map("variant_id") @db.UnsignedInt
   variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
 
+  storeId Int?   @map("store_id") @db.UnsignedInt
+  store   Store? @relation(fields: [storeId], references: [id], onDelete: SetNull)
+
   orderId Int?   @map("order_id") @db.UnsignedInt
   order   Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
 
@@ -26,6 +30,7 @@ model StockMovement {
   user   User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([variantId, createdAt])
+  @@index([storeId, createdAt])
   @@index([orderId])
   @@index([userId])
   @@map("stock_movements")

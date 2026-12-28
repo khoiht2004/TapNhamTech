@@ -19,6 +19,7 @@ export function useAdminProducts() {
   const stock = toStockFilter(useSearchParams().get("stock"));
   const list = useListFilter<ProductStatus | "all">("all");
   const [category, setCategory] = useState("all");
+  const [brand, setBrand] = useState("all");
   const [setStatus, { isLoading: isUpdating }] = useSetProductStatusMutation();
 
   const products = useGetAdminProductsQuery(
@@ -27,6 +28,7 @@ export function useAdminProducts() {
       page: list.page,
       status: stock ? "ACTIVE" : list.filter,
       category: category === "all" ? undefined : category,
+      brand: brand === "all" ? undefined : brand,
       stock,
     },
     { refetchOnMountOrArgChange: true },
@@ -63,6 +65,11 @@ export function useAdminProducts() {
     category,
     changeCategory: (next: string) => {
       setCategory(next);
+      list.changePage(1);
+    },
+    brand,
+    changeBrand: (next: string) => {
+      setBrand(next);
       list.changePage(1);
     },
     toggleVisible,

@@ -31,6 +31,11 @@ model Order {
   deliveryMethod DeliveryMethod @default(HOME) @map("delivery_method")
   // Snapshot tên cửa hàng khi khách đến lấy; province/ward/street bên dưới là địa chỉ cửa hàng
   storeName      String?        @map("store_name") @db.VarChar(100)
+  // Chi nhánh khách chọn nhận (khi deliveryMethod = STORE) & chi nhánh thực xuất kho (khi CONFIRMED)
+  pickupStoreId    Int?   @map("pickup_store_id") @db.UnsignedInt
+  pickupStore      Store? @relation("PickupOrders", fields: [pickupStoreId], references: [id], onDelete: SetNull)
+  fulfilledStoreId Int?   @map("fulfilled_store_id") @db.UnsignedInt
+  fulfilledStore   Store? @relation("FulfilledOrders", fields: [fulfilledStoreId], references: [id], onDelete: SetNull)
 
   // Snapshot địa chỉ lúc đặt: user sửa/xóa Address sau này không ảnh hưởng đơn cũ
   recipientName String  @map("recipient_name") @db.VarChar(100)
@@ -58,6 +63,7 @@ model Order {
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
+  @@index([fulfilledStoreId])
   @@map("orders")
 }
 
