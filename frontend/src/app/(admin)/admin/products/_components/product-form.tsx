@@ -18,7 +18,10 @@ import { ImageUploader } from "./image-uploader";
 import { SpecSheet } from "./spec-sheet";
 import { VariantFields } from "./variant-fields";
 
-const STATUS_OPTIONS = Object.entries(PRODUCT_STATUS).map(([code, { label }]) => ({ code, name: label }));
+const STATUS_OPTIONS = Object.entries(PRODUCT_STATUS).map(([code, { label }]) => ({
+  code,
+  name: label,
+}));
 const FORM_ID = "product-form";
 
 /** product = null → thêm mới */
@@ -88,11 +91,15 @@ export function ProductForm({ product }: { product: AdminProductDetail | null })
               <TextareaField
                 label="Mô tả chi tiết (chữ thường hoặc HTML)"
                 rows={10}
-                className="max-h-96 bg-surface-lowest"
+                className="bg-surface-lowest max-h-96"
                 error={errors.description?.message}
                 {...register("description")}
               />
-              <SpecSheet form={state.form} isOpen={state.isSpecsOpen} onOpenChange={state.setSpecsOpen} />
+              <SpecSheet
+                form={state.form}
+                isOpen={state.isSpecsOpen}
+                onOpenChange={state.setSpecsOpen}
+              />
             </div>
           </Panel>
           <VariantFields state={state} />
@@ -112,7 +119,10 @@ export function ProductForm({ product }: { product: AdminProductDetail | null })
             <ImageUploader control={control} />
           </Panel>
           {product && (
-            <Panel title="Lý do điều chỉnh kho" description="Ghi vào lịch sử kho nếu lần lưu này có đổi số tồn kho">
+            <Panel
+              title="Lý do điều chỉnh kho"
+              description="Ghi vào lịch sử kho nếu lần lưu này có đổi số tồn kho"
+            >
               <FormField
                 label="Lý do (không bắt buộc)"
                 placeholder="VD: Nhập thêm hàng từ nhà phân phối, kiểm kê lệch số..."
