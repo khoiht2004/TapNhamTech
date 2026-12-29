@@ -2,6 +2,7 @@ import { apiSlice } from "@/store/api-slice";
 import type {
   CouponOption,
   CreateOrderBody,
+  CreatedOrder,
   OrderDetail,
   OrderList,
   OrderListParams,
@@ -30,9 +31,9 @@ export const orderService = apiSlice.injectEndpoints({
       transformResponse: unwrapData<OrderPreview>,
       providesTags: ["Checkout"],
     }),
-    createOrder: builder.mutation<{ id: string; code: string }, CreateOrderBody>({
+    createOrder: builder.mutation<CreatedOrder, CreateOrderBody>({
       query: (body) => ({ url: "/orders", method: "POST", body }),
-      transformResponse: unwrapData<{ id: string; code: string }>,
+      transformResponse: unwrapData<CreatedOrder>,
       // Không invalidate "Checkout": trang thanh toán sẽ nháy "đơn trống" trước khi chuyển trang
       invalidatesTags: (result) => (result ? ["Order", "Cart", "Coupon"] : []),
     }),

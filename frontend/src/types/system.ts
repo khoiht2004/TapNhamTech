@@ -1,7 +1,13 @@
 import type { Role } from "./auth";
 import type { Pagination } from "./catalog";
 
-export type NotificationType = "ORDER_CREATED" | "ORDER_CANCELLED_BY_CUSTOMER" | "LOW_STOCK" | "JOB_FAILED";
+export type NotificationType =
+  | "ORDER_CREATED"
+  | "ORDER_CANCELLED_BY_CUSTOMER"
+  | "LOW_STOCK"
+  | "JOB_FAILED"
+  | "PAYMENT_RECEIVED"
+  | "REFUND_REQUESTED";
 
 export type AdminNotification = {
   id: string;
@@ -45,7 +51,12 @@ export type QueueStats = {
   cancelled: number;
   types: string[];
 };
-export type QueueListParams = { status?: JobStatus | "all"; type?: string; page?: number; limit?: number };
+export type QueueListParams = {
+  status?: JobStatus | "all";
+  type?: string;
+  page?: number;
+  limit?: number;
+};
 
 export type AuditLog = {
   id: number;

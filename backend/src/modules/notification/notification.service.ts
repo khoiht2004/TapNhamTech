@@ -10,6 +10,8 @@ export const NotificationType = {
   ORDER_CANCELLED_BY_CUSTOMER: "ORDER_CANCELLED_BY_CUSTOMER",
   LOW_STOCK: "LOW_STOCK",
   JOB_FAILED: "JOB_FAILED",
+  PAYMENT_RECEIVED: "PAYMENT_RECEIVED",
+  REFUND_REQUESTED: "REFUND_REQUESTED",
 } as const;
 export type NotificationTypeValue = (typeof NotificationType)[keyof typeof NotificationType];
 
@@ -51,6 +53,28 @@ class NotificationService {
       body: `${order.itemCount} sản phẩm · ${order.total.toLocaleString("vi-VN")}đ`,
       link: orderLink(order.publicId),
       entityId: order.publicId,
+    });
+  }
+
+  paymentReceived(db: Db, order: { publicId: string; code: string; amount: number }) {
+    return this.create(db, {
+      type: NotificationType.PAYMENT_RECEIVED,
+      title: `Đã nhận chuyển khoản đơn #${order.code}`,
+      body: `${order.amount.toLocaleString("vi-VN")}đ`,
+      link: orderLink(order.publicId),
+      entityId: order.publicId,
+    });
+  }
+
+  /** Chỉ ADMIN xử lý hoàn tiền */
+  refundRequested(db: Db, refund: { publicId: string; amount: number; reason: string }) {
+    return this.create(db, {
+      type: NotificationType.REFUND_REQUESTED,
+      audience: "ADMIN",
+      title: `Cần hoàn ${refund.amount.toLocaleString("vi-VN")}đ cho khách`,
+      body: refund.reason,
+      link: "/admin/refunds",
+      entityId: refund.publicId,
     });
   }
 

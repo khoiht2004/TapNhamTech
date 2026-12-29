@@ -9,6 +9,7 @@ export const AUDIT_GROUPS = [
   { value: "store", label: "Cửa hàng" },
   { value: "auth", label: "Đăng nhập & bảo mật" },
   { value: "queue", label: "Hàng đợi" },
+  { value: "payment", label: "Thanh toán" },
 ];
 
 /** Tên tiếng Việt cho từng action của audit log */
@@ -40,4 +41,9 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "auth.password_changed": "Đổi mật khẩu",
   "queue.retried": "Thử lại job",
   "queue.cancelled": "Hủy job",
+  "payment.received": "Nhận chuyển khoản",
+  "payment.transaction_ignored": "Bỏ qua giao dịch",
+  "payment.transaction_refund": "Chuyển giao dịch sang hoàn tiền",
+  "payment.refunded": "Xác nhận hoàn tiền",
+  "payment.bank_account_updated": "Sửa tài khoản nhận tiền",
 };

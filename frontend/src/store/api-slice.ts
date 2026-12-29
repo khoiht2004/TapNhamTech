@@ -15,6 +15,9 @@ export const apiSlice = createApi({
     "Order",
     "Coupon",
     "Checkout",
+    "BankAccount",
+    "BankTransaction",
+    "Refund",
     // Dữ liệu trang bán hàng bị ảnh hưởng khi admin sửa sản phẩm, flash sale
     "Catalog",
     "Store",

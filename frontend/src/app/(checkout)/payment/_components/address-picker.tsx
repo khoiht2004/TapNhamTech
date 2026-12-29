@@ -9,7 +9,8 @@ export function AddressPicker({ delivery }: { delivery: ReturnType<typeof useDel
   const { addresses, address, isFormOpen, mustAddAddress, editingAddress } = delivery;
 
   if (delivery.isLoadingAddresses) return <Skeleton className="h-28 rounded-lg" />;
-  if (delivery.isError) return <LoadError message="Không tải được sổ địa chỉ" onRetry={delivery.retry} />;
+  if (delivery.isError)
+    return <LoadError message="Không tải được sổ địa chỉ" onRetry={delivery.retry} />;
 
   return (
     <div className="flex flex-col gap-4">
@@ -17,10 +18,18 @@ export function AddressPicker({ delivery }: { delivery: ReturnType<typeof useDel
         <h3 className="typo-title-md text-on-surface">Địa chỉ nhận hàng</h3>
         {!isFormOpen && (
           <div className="flex gap-1">
-            <Button variant="ghost" className="h-10 px-3 text-primary hover:text-primary" onClick={delivery.openEditForm}>
+            <Button
+              variant="ghost"
+              className="text-primary hover:text-primary h-10 px-3"
+              onClick={delivery.openEditForm}
+            >
               Sửa địa chỉ đang chọn
             </Button>
-            <Button variant="ghost" className="h-10 px-3 text-primary hover:text-primary" onClick={delivery.openNewForm}>
+            <Button
+              variant="ghost"
+              className="text-primary hover:text-primary h-10 px-3"
+              onClick={delivery.openNewForm}
+            >
               Thêm địa chỉ
             </Button>
           </div>
@@ -28,7 +37,7 @@ export function AddressPicker({ delivery }: { delivery: ReturnType<typeof useDel
       </div>
 
       {mustAddAddress && (
-        <p className="text-sm text-on-surface-variant">
+        <p className="text-on-surface-variant text-sm">
           Tài khoản chưa có địa chỉ nào. Nhập một lần, những đơn sau sẽ được điền sẵn.
         </p>
       )}
@@ -51,10 +60,10 @@ export function AddressPicker({ delivery }: { delivery: ReturnType<typeof useDel
               checked={item.id === address?.id}
               onSelect={() => delivery.pickAddress(item.id)}
             >
-              <span className="flex flex-wrap items-center justify-between gap-2 typo-title-sm">
+              <span className="typo-title-sm flex flex-wrap items-center justify-between gap-2">
                 {item.label ?? "Địa chỉ"}
                 {item.isDefault && (
-                  <span className="rounded-sm bg-secondary-container px-2 py-0.5 text-[11px] font-medium text-on-secondary-container">
+                  <span className="bg-secondary-container text-on-secondary-container rounded-sm px-2 py-0.5 text-[11px] font-medium">
                     Mặc định
                   </span>
                 )}
@@ -62,7 +71,9 @@ export function AddressPicker({ delivery }: { delivery: ReturnType<typeof useDel
               <span className="text-sm">
                 {item.recipientName} · <span className="tabular-nums">{item.phone}</span>
               </span>
-              <span className="text-xs leading-relaxed text-on-surface-variant">{formatAddress(item)}</span>
+              <span className="text-on-surface-variant text-xs leading-relaxed">
+                {formatAddress(item)}
+              </span>
             </RadioCard>
           ))}
         </fieldset>
@@ -73,7 +84,7 @@ export function AddressPicker({ delivery }: { delivery: ReturnType<typeof useDel
 
 export function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <p role="alert" className="flex flex-wrap items-center gap-3 text-sm text-on-surface-variant">
+    <p role="alert" className="text-on-surface-variant flex flex-wrap items-center gap-3 text-sm">
       {message}
       <Button variant="outline" onClick={onRetry}>
         Thử lại

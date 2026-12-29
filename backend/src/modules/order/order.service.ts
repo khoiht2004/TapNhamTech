@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import type { OrderStatus, Prisma } from "@generated/prisma/client.js";
 import {
+  BANK_TRANSFER_HOLD_MINUTES,
   FREE_SHIPPING_FROM,
   Messages,
   SHIPPING_FEE,
@@ -12,8 +13,10 @@ import { lineVariantSelect, toLine } from "@src/modules/cart/purchase-line.js";
 import { resolvePrice } from "@src/modules/pricing/variant-price.js";
 import { recordStock } from "@src/modules/inventory/stock-movement.js";
 import { notificationService } from "@src/modules/notification/notification.service.js";
+import { bankAccountService } from "@src/modules/payment/bank-account.service.js";
 import { couponService } from "./coupon.service.js";
 import { releaseOrder } from "./release-order.js";
+import { findFulfillingStores, pickNearest, reserveAtStore, type StockLine } from "./store-reservation.js";
 import type {
   CreateOrderDto,
   ListOrdersQuery,
@@ -67,7 +70,7 @@ export const orderSelect = {
   payments: {
     orderBy: { id: "desc" },
     take: 1,
-    select: { method: true, status: true },
+    select: { method: true, status: true, expiresAt: true },
   },
 } satisfies Prisma.OrderSelect;
 
@@ -102,6 +105,9 @@ export function toOrder(
   };
 }
 
+const toStockLines = (lines: { variant: { id: number; name: string; product: { name: string } }; quantity: number }[]): StockLine[] =>
+  lines.map(({ variant, quantity }) => ({ variantId: variant.id, quantity, label: `${variant.product.name} (${variant.name})` }));
+
 class OrderService {
   async preview(userId: number, dto: PreviewOrderDto) {
     const {
@@ -113,7 +119,10 @@ class OrderService {
       couponError,
       total,
     } = await this.quote(prisma, userId, dto);
+    const fulfillingStores = await findFulfillingStores(prisma, toStockLines(lines));
     return {
+      /** publicId các cửa hàng đủ hàng trọn đơn. Rỗng = không đặt được (giao hay nhận đều không) */
+      fulfillingStoreIds: fulfillingStores.map((s) => s.publicId),
       items: lines.map(({ cartItemId, variant, quantity }) => ({
         cartItemId,
         ...toLine(variant, quantity),
@@ -141,7 +150,16 @@ class OrderService {
         if (quote.total !== dto.expectedTotal)
           throw AppError.conflict(Messages.ORDER_TOTAL_CHANGED);
 
-        const destination = await this.resolveDestination(tx, userId, dto);
+        const { provinceCode, ...destination } = await this.resolveDestination(tx, userId, dto);
+
+        // Chuyển khoản cần tài khoản nhận đã cấu hình; tiền tố + mã đơn = nội dung CK khách phải ghi
+        let transferPrefix: string | null = null;
+        if (dto.paymentMethod === "BANK_TRANSFER") {
+          const account = await bankAccountService.getActive();
+          if (!account) throw AppError.badRequest("Cửa hàng chưa mở thanh toán chuyển khoản, vui lòng chọn COD");
+          if (quote.total <= 0) throw AppError.badRequest("Đơn 0đ không cần chuyển khoản, vui lòng chọn COD");
+          transferPrefix = account.transferPrefix;
+        }
 
         // Trừ kho có điều kiện: 2 người cùng mua món cuối thì chỉ 1 người thành công.
         // Sắp theo id để các đơn khóa dòng cùng thứ tự, tránh deadlock
@@ -162,6 +180,22 @@ class OrderService {
               `"${variant.product.name}" không còn đủ hàng`,
             );
         }
+
+        // Giữ hàng tại 1 chi nhánh đủ TRỌN đơn ngay lúc đặt: bước xác nhận không thể thiếu hàng nữa
+        const stockLines = toStockLines(quote.lines);
+        const candidates = await findFulfillingStores(tx, stockLines);
+        const reservedStore =
+          dto.deliveryMethod === "STORE"
+            ? candidates.find((s) => s.id === destination.pickupStoreId)
+            : pickNearest(candidates, provinceCode);
+        if (!reservedStore) {
+          throw AppError.conflict(
+            dto.deliveryMethod === "STORE"
+              ? `Cửa hàng "${destination.storeName}" không đủ hàng cho đơn này${candidates.length ? `, bạn có thể nhận tại: ${candidates.map((s) => s.name).join(", ")}` : ""}`
+              : "Không chi nhánh nào còn đủ hàng cho trọn đơn này, vui lòng giảm số lượng hoặc bớt sản phẩm",
+          );
+        }
+        await reserveAtStore(tx, reservedStore, stockLines);
 
         // Giữ suất flash sale, cũng có điều kiện như trừ kho
         const flashLines = quote.lines
@@ -198,9 +232,10 @@ class OrderService {
           });
         }
 
+        const code = this.generateCode();
         const order = await tx.order.create({
           data: {
-            code: this.generateCode(),
+            code,
             userId,
             subtotal: quote.subtotal,
             discountAmount: quote.discount,
@@ -208,6 +243,7 @@ class OrderService {
             total: quote.total,
             note: dto.note || null,
             deliveryMethod: dto.deliveryMethod,
+            reservedStoreId: reservedStore.id,
             ...destination,
             ...(quote.coupon && {
               couponId: quote.coupon.id,
@@ -229,7 +265,14 @@ class OrderService {
               ),
             },
             payments: {
-              create: { method: dto.paymentMethod, amount: quote.total },
+              create: {
+                method: dto.paymentMethod,
+                amount: quote.total,
+                ...(transferPrefix && {
+                  paymentCode: `${transferPrefix}${code}`,
+                  expiresAt: new Date(Date.now() + BANK_TRANSFER_HOLD_MINUTES * 60_000),
+                }),
+              },
             },
             statusHistory: {
               create: {
@@ -243,7 +286,15 @@ class OrderService {
         });
 
         for (const { variant, quantity } of quote.lines) {
-          await recordStock(tx, { variantId: variant.id, change: -quantity, reason: "ORDER", orderId: order.id, userId });
+          await recordStock(tx, {
+            variantId: variant.id,
+            storeId: reservedStore.id,
+            change: -quantity,
+            reason: "ORDER",
+            orderId: order.id,
+            userId,
+            note: `Giữ hàng tại ${reservedStore.name}`,
+          });
         }
 
         // Cùng transaction: đơn lỗi thì không có thông báo
@@ -261,7 +312,7 @@ class OrderService {
             where: { cart: { userId }, variantId: { in: ordered } },
           });
         }
-        return { id: order.publicId, code: order.code };
+        return { id: order.publicId, code: order.code, paymentMethod: dto.paymentMethod };
       },
       { timeout: 15_000 },
     );
@@ -327,13 +378,16 @@ class OrderService {
             createdAt: true,
           },
         },
+        refundRequests: { orderBy: { id: "asc" }, select: { amount: true, status: true, processedAt: true } },
       },
     });
     if (!order) throw AppError.notFound(Messages.ORDER_NOT_FOUND);
 
-    const { statusHistory, ...rest } = order;
+    const { statusHistory, refundRequests, ...rest } = order;
     return {
       ...toOrder(rest),
+      /** Khoản shop đang/đã hoàn cho khách (đơn chuyển khoản bị hủy, chuyển dư) */
+      refunds: refundRequests.map((r) => ({ ...r, amount: Number(r.amount) })),
       history: statusHistory.map(({ publicId: id, toStatus, ...h }) => ({
         id,
         status: toStatus,
@@ -491,6 +545,7 @@ class OrderService {
       if (!store) throw AppError.badRequest(Messages.STORE_INVALID);
       const { id: pickupStoreId, name, street, ward, province } = store;
       return {
+        provinceCode: null as string | null,
         recipientName: dto.recipientName,
         phone: dto.phone,
         pickupStoreId,
@@ -509,10 +564,11 @@ class OrderService {
         district: true,
         ward: true,
         street: true,
+        provinceCode: true,
       },
     });
     if (!address) throw AppError.badRequest(Messages.DELIVERY_ADDRESS_REQUIRED);
-    return address;
+    return { ...address, pickupStoreId: null as number | null, storeName: null as string | null };
   }
 
   /** yymmdd (giờ VN) + 6 số ngẫu nhiên: không lộ số đơn trong ngày. Đơn seed cũ có tiền tố TNT */

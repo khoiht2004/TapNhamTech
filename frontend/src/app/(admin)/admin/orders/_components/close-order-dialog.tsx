@@ -3,7 +3,13 @@
 import { SubmitButton } from "@/components/form/submit-button";
 import { TextareaField } from "@/components/form/textarea-field";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useCloseOrderForm } from "../_hooks/use-close-order-form";
 import type { ClosingOrder } from "../_hooks/use-order-status";
 import { useReturnFocus } from "@/hooks/use-return-focus";
@@ -30,7 +36,8 @@ export function CloseOrderDialog({ order, isLoading, onClose, onConfirm }: Close
               {isReturn ? "Nhận hàng trả của đơn" : "Hủy đơn"} {order?.code}?
             </DialogTitle>
             <DialogDescription>
-              Sản phẩm được cộng lại vào kho và lượt dùng coupon được hoàn. Không thể hoàn tác thao tác này.
+              Sản phẩm được cộng lại vào kho và lượt dùng coupon được hoàn. Không thể hoàn tác thao
+              tác này.
             </DialogDescription>
           </DialogHeader>
           <TextareaField

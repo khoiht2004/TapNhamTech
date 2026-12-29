@@ -3,7 +3,13 @@
 import { Loader2Icon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type { Order } from "@/types";
 
 const REASONS = [
@@ -21,7 +27,12 @@ type CancelOrderDialogProps = {
   onConfirm: (reason: string) => void;
 };
 
-export function CancelOrderDialog({ order, isLoading, onClose, onConfirm }: CancelOrderDialogProps) {
+export function CancelOrderDialog({
+  order,
+  isLoading,
+  onClose,
+  onConfirm,
+}: CancelOrderDialogProps) {
   const [reason, setReason] = useState(REASONS[0]!);
 
   return (
@@ -29,7 +40,9 @@ export function CancelOrderDialog({ order, isLoading, onClose, onConfirm }: Canc
       <DialogContent className="gap-5 p-6 sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="typo-title-md">Hủy đơn {order?.code}?</DialogTitle>
-          <DialogDescription>Đơn đã hủy không khôi phục được. Cho shop biết lý do nhé:</DialogDescription>
+          <DialogDescription>
+            Đơn đã hủy không khôi phục được. Cho shop biết lý do nhé:
+          </DialogDescription>
         </DialogHeader>
         <fieldset className="flex flex-col">
           <legend className="sr-only">Lý do hủy đơn</legend>
@@ -40,7 +53,7 @@ export function CancelOrderDialog({ order, isLoading, onClose, onConfirm }: Canc
                 name="cancel-reason"
                 checked={reason === item}
                 onChange={() => setReason(item)}
-                className="size-4 accent-primary"
+                className="accent-primary size-4"
               />
               {item}
             </label>
@@ -50,7 +63,12 @@ export function CancelOrderDialog({ order, isLoading, onClose, onConfirm }: Canc
           <Button variant="outline" className="h-11 flex-1" onClick={onClose}>
             Giữ đơn
           </Button>
-          <Button variant="destructive" className="h-11 flex-1" disabled={isLoading} onClick={() => onConfirm(reason)}>
+          <Button
+            variant="destructive"
+            className="h-11 flex-1"
+            disabled={isLoading}
+            onClick={() => onConfirm(reason)}
+          >
             {isLoading && <Loader2Icon className="animate-spin" />}
             Hủy đơn hàng
           </Button>

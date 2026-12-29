@@ -5,13 +5,7 @@ export type DeliveryMethod = "HOME" | "STORE";
 export type PaymentMethod = "COD" | "VNPAY" | "MOMO" | "BANK_TRANSFER";
 export type PaymentStatus = "PENDING" | "PAID" | "FAILED" | "REFUNDED";
 export type OrderStatus =
-  | "PENDING"
-  | "CONFIRMED"
-  | "PACKING"
-  | "SHIPPING"
-  | "DELIVERED"
-  | "CANCELLED"
-  | "RETURNED";
+  "PENDING" | "CONFIRMED" | "PACKING" | "SHIPPING" | "DELIVERED" | "CANCELLED" | "RETURNED";
 
 export type OrderFilter = "all" | "pending" | "processing" | "shipping" | "completed" | "cancelled";
 
@@ -33,6 +27,8 @@ type CheckoutSource = {
 export type PreviewOrderBody = CheckoutSource & { deliveryMethod: DeliveryMethod };
 
 export type OrderPreview = {
+  /** Cửa hàng đủ hàng cho trọn đơn. Rỗng = hiện không đặt được */
+  fulfillingStoreIds: string[];
   /** cartItemId = null khi mua ngay */
   items: (PurchaseLine & { cartItemId: string | null })[];
   subtotal: number;
@@ -49,7 +45,13 @@ export type DeliveryTarget =
 
 /** POST /orders */
 export type CreateOrderBody = CheckoutSource &
-  DeliveryTarget & { paymentMethod: "COD"; note?: string; expectedTotal: number };
+  DeliveryTarget & { paymentMethod: CheckoutPaymentMethod; note?: string; expectedTotal: number };
+
+/** Phương thức khách chọn được lúc đặt hàng */
+export type CheckoutPaymentMethod = "COD" | "BANK_TRANSFER";
+
+/** POST /orders */
+export type CreatedOrder = { id: string; code: string; paymentMethod: CheckoutPaymentMethod };
 
 export type Order = {
   id: string;
@@ -71,7 +73,15 @@ export type Order = {
   ward: string;
   street: string;
   createdAt: string;
-  payment: { method: PaymentMethod; status: PaymentStatus } | null;
+  payment: {
+    method: PaymentMethod;
+    status: PaymentStatus;
+    /** Hạn chuyển khoản, null với COD */
+    expiresAt: string | null;
+    /** Chỉ có ở API admin */
+    paymentCode?: string | null;
+    paidAt?: string | null;
+  } | null;
   items: {
     id: string;
     productName: string;
@@ -87,6 +97,8 @@ export type Order = {
 /** GET /orders/:id */
 export type OrderDetail = Order & {
   history: { id: string; status: OrderStatus; note: string | null; createdAt: string }[];
+  /** Khoản shop đang/đã hoàn (đơn chuyển khoản bị hủy, chuyển dư) */
+  refunds: { amount: number; status: "PENDING" | "DONE"; processedAt: string | null }[];
 };
 
 /** GET /orders */
@@ -97,4 +109,9 @@ export type OrderList = {
   totalSpent: number;
 };
 
-export type OrderListParams = { status?: OrderFilter; search?: string; page?: number; limit?: number };
+export type OrderListParams = {
+  status?: OrderFilter;
+  search?: string;
+  page?: number;
+  limit?: number;
+};

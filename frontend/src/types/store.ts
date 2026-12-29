@@ -17,4 +17,9 @@ export type StoreInfo = StoreSetting & { stores: Store[] };
 /** GET /admin/store/branches */
 export type StoreBranch = Store & { provinceCode: string; wardCode: string; isActive: boolean };
 
-export type SaveBranchBody = { name: string; street: string; provinceCode: string; wardCode: string };
+export type SaveBranchBody = {
+  name: string;
+  street: string;
+  provinceCode: string;
+  wardCode: string;
+};

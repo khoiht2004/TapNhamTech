@@ -24,8 +24,7 @@ export const previewOrderSchema = z.object({ ...checkoutBase, deliveryMethod: de
 
 const orderBase = z.object({
   ...checkoutBase,
-  // Chuyển khoản chưa mở: chặn cả ở backend, không chỉ khóa nút trên giao diện
-  paymentMethod: z.literal("COD", { error: "Hiện chỉ hỗ trợ thanh toán khi nhận hàng (COD)" }),
+  paymentMethod: z.enum(["COD", "BANK_TRANSFER"], { error: "Phương thức thanh toán không hợp lệ" }),
   note: z.string().trim().max(500, "Ghi chú tối đa 500 ký tự").optional(),
   /** Tổng tiền khách đang thấy; lệch với giá hiện tại thì không tạo đơn */
   expectedTotal: z.number({ error: "Thiếu tổng tiền" }),
@@ -47,6 +46,8 @@ export const createOrderSchema = z.discriminatedUnion(
   ],
   { error: "Hình thức nhận hàng không hợp lệ" },
 );
+
+export const sandboxTransferSchema = z.object({ mode: z.enum(["full", "half"]) });
 
 export const cancelOrderSchema = z.object({
   reason: z

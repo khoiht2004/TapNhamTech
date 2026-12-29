@@ -23,30 +23,44 @@ export function PaymentSuccess() {
       </div>
     );
   }
-  if (!order) return <Loader2Icon className="m-auto size-6 animate-spin text-on-surface-variant" aria-label="Đang tải" />;
+  if (!order)
+    return (
+      <Loader2Icon
+        className="text-on-surface-variant m-auto size-6 animate-spin"
+        aria-label="Đang tải"
+      />
+    );
 
   return (
-    <section className="m-auto flex w-full max-w-lg flex-col gap-6 rounded-lg border border-outline-variant bg-surface-lowest p-6 sm:p-8">
+    <section className="border-outline-variant bg-surface-lowest m-auto flex w-full max-w-lg flex-col gap-6 rounded-lg border p-6 sm:p-8">
       <header className="flex flex-col items-center gap-3 text-center">
-        <span className="flex size-14 items-center justify-center rounded-full bg-success-container text-success">
+        <span className="bg-success-container text-success flex size-14 items-center justify-center rounded-full">
           <CheckIcon className="size-8" aria-hidden />
         </span>
         <h1 className="typo-headline-md text-on-surface">Đặt hàng thành công</h1>
-        <p className="text-sm text-on-surface-variant">Shop sẽ gọi xác nhận trước khi chuẩn bị hàng.</p>
+        <p className="text-on-surface-variant text-sm">
+          Shop sẽ gọi xác nhận trước khi chuẩn bị hàng.
+        </p>
       </header>
 
-      <dl className="flex flex-col gap-3 rounded-lg bg-surface-low p-4 text-sm">
+      <dl className="bg-surface-low flex flex-col gap-3 rounded-lg p-4 text-sm">
         <Row label="Mã đơn hàng">
-          <span className="font-mono text-primary">#{order.code}</span>
+          <span className="text-primary font-mono">#{order.code}</span>
         </Row>
         <Row label={order.storeName ? "Nhận tại" : "Giao đến"}>
           {order.storeName && <span className="block font-semibold">{order.storeName}</span>}
-          {!order.storeName && <span className="block">{`${order.recipientName} · ${order.phone}`}</span>}
+          {!order.storeName && (
+            <span className="block">{`${order.recipientName} · ${order.phone}`}</span>
+          )}
           <span className="text-on-surface-variant">{formatAddress(order)}</span>
         </Row>
-        {order.payment && <Row label="Thanh toán">{PAYMENT_METHOD_LABEL[order.payment.method]}</Row>}
+        {order.payment && (
+          <Row label="Thanh toán">{PAYMENT_METHOD_LABEL[order.payment.method]}</Row>
+        )}
         <Row label="Tổng tiền">
-          <span className="typo-title-md text-primary tabular-nums">{formatPrice(order.total)}</span>
+          <span className="typo-title-md text-primary tabular-nums">
+            {formatPrice(order.total)}
+          </span>
         </Row>
       </dl>
 

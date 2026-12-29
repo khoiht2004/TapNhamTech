@@ -24,13 +24,19 @@ model Payment {
   // Lưu nguyên response/callback của cổng thanh toán để đối soát
   rawResponse   Json?         @map("raw_response")
   paidAt        DateTime?     @map("paid_at")
+  // Chuyển khoản: nội dung CK khách phải ghi (tiền tố + mã đơn) và hạn thanh toán
+  paymentCode   String?       @unique @map("payment_code") @db.VarChar(32)
+  expiresAt     DateTime?     @map("expires_at")
   createdAt     DateTime      @default(now()) @map("created_at")
   updatedAt     DateTime      @updatedAt @map("updated_at")
 
-  orderId Int   @map("order_id") @db.UnsignedInt
-  order   Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId          Int               @map("order_id") @db.UnsignedInt
+  order            Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  bankTransactions BankTransaction[]
+  refundRequests   RefundRequest[]
 
   @@index([orderId])
   @@index([status])
+  @@index([method, status, expiresAt])
   @@map("payments")
 }

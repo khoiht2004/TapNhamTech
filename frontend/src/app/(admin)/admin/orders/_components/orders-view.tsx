@@ -7,7 +7,12 @@ import { FilterPills } from "@/components/common/filter-pills";
 import { Pagination } from "@/components/common/pagination";
 import { SearchInput } from "@/components/common/search-input";
 import { SelectFilter } from "@/components/common/select-filter";
-import { ORDER_STATUS, PAYMENT_SHORT_LABEL, PAYMENT_STATUS_COLOR, PAYMENT_STATUS_LABEL } from "@/config/order-status";
+import {
+  ORDER_STATUS,
+  PAYMENT_SHORT_LABEL,
+  PAYMENT_STATUS_COLOR,
+  PAYMENT_STATUS_LABEL,
+} from "@/config/order-status";
 import { cn } from "@/lib/utils";
 import type { AdminOrder, OrderStatsPeriod, OrderStatus } from "@/types";
 import { formatTime, formatVN } from "@/utils/date";
@@ -48,10 +53,12 @@ export function OrdersView() {
         <button
           type="button"
           onClick={() => orders.view(o.id)}
-          className="group flex min-h-11 cursor-pointer flex-col justify-center rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="group focus-visible:ring-ring/50 flex min-h-11 cursor-pointer flex-col justify-center rounded-sm text-left outline-none focus-visible:ring-3"
         >
-          <span className="font-mono text-[13px] text-primary underline-offset-4 group-hover:underline">#{o.code}</span>
-          <span className="text-xs text-on-surface-variant tabular-nums">
+          <span className="text-primary font-mono text-[13px] underline-offset-4 group-hover:underline">
+            #{o.code}
+          </span>
+          <span className="text-on-surface-variant text-xs tabular-nums">
             {formatVN(o.createdAt)} {formatTime(o.createdAt)}
           </span>
         </button>
@@ -62,29 +69,42 @@ export function OrdersView() {
       cell: (o) => (
         <div className="flex flex-col">
           <span className="typo-title-sm">{o.recipientName}</span>
-          <span className="text-xs text-on-surface-variant tabular-nums">{o.phone}</span>
+          <span className="text-on-surface-variant text-xs tabular-nums">{o.phone}</span>
         </div>
       ),
     },
     {
       header: "Sản phẩm chính",
-      cell: (o) => <span className="line-clamp-2 max-w-64 min-w-44 whitespace-normal">{summarizeItems(o.items)}</span>,
+      cell: (o) => (
+        <span className="line-clamp-2 max-w-64 min-w-44 whitespace-normal">
+          {summarizeItems(o.items)}
+        </span>
+      ),
     },
-    { header: "Tổng tiền", cell: (o) => <span className="typo-title-sm tabular-nums">{formatPrice(o.total)}</span> },
+    {
+      header: "Tổng tiền",
+      cell: (o) => <span className="typo-title-sm tabular-nums">{formatPrice(o.total)}</span>,
+    },
     {
       header: "Thanh toán",
       cell: (o) =>
         o.payment && (
           <div className="flex flex-col">
             <span>{PAYMENT_SHORT_LABEL[o.payment.method]}</span>
-            <span className={cn("text-xs", PAYMENT_STATUS_COLOR[o.payment.status])}>{PAYMENT_STATUS_LABEL[o.payment.status]}</span>
+            <span className={cn("text-xs", PAYMENT_STATUS_COLOR[o.payment.status])}>
+              {PAYMENT_STATUS_LABEL[o.payment.status]}
+            </span>
           </div>
         ),
     },
     {
       header: "Trạng thái đơn",
       cell: (o) => (
-        <OrderStatusSelect order={o} disabled={status.isUpdating} onChange={(next) => status.changeStatus(o, next)} />
+        <OrderStatusSelect
+          order={o}
+          disabled={status.isUpdating}
+          onChange={(next) => status.changeStatus(o, next)}
+        />
       ),
     },
   ];
@@ -92,7 +112,14 @@ export function OrdersView() {
   return (
     <AdminPage
       title="Đơn hàng & Thống kê"
-      actions={<FilterPills label="Kỳ thống kê" value={orders.period} options={PERIODS} onChange={orders.setPeriod} />}
+      actions={
+        <FilterPills
+          label="Kỳ thống kê"
+          value={orders.period}
+          options={PERIODS}
+          onChange={orders.setPeriod}
+        />
+      }
     >
       <OrderStatsSection stats={orders.stats} period={orders.period} />
 
@@ -131,7 +158,11 @@ export function OrdersView() {
       </Panel>
 
       {data && (
-        <Pagination pagination={data.pagination} isFetching={orders.isFetching} onChange={list.changePage} />
+        <Pagination
+          pagination={data.pagination}
+          isFetching={orders.isFetching}
+          onChange={list.changePage}
+        />
       )}
 
       <OrderDetailSheet

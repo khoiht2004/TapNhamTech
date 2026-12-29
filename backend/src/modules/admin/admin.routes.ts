@@ -5,6 +5,8 @@ import categoryRoutes from "./categories/categories.routes.js";
 import couponRoutes from "./coupons/coupons.routes.js";
 import dashboardRoutes from "./dashboard/dashboard.routes.js";
 import auditLogRoutes from "./audit-logs/audit-logs.routes.js";
+import bankRoutes from "./bank/bank.routes.js";
+import refundRoutes from "./refunds/refunds.routes.js";
 import flashSaleRoutes from "./flash-sales/flash-sales.routes.js";
 import notificationRoutes from "./notifications/notifications.routes.js";
 import orderRoutes from "./orders/orders.routes.js";
@@ -34,5 +36,7 @@ router.use("/users", userRoutes);
 router.use("/store", storeRoutes);
 router.use("/queues", queueRoutes);
 router.use("/audit-logs", auditLogRoutes);
+router.use("/bank", bankRoutes);
+router.use("/refunds", refundRoutes);
 
 export default router;

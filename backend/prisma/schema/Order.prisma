@@ -28,14 +28,17 @@ model Order {
   // Snapshot mã giảm giá đã áp (coupon bị xóa vẫn còn biết đơn dùng mã gì)
   couponCode     String?     @map("coupon_code") @db.VarChar(50)
 
-  deliveryMethod DeliveryMethod @default(HOME) @map("delivery_method")
+  deliveryMethod   DeliveryMethod @default(HOME) @map("delivery_method")
   // Snapshot tên cửa hàng khi khách đến lấy; province/ward/street bên dưới là địa chỉ cửa hàng
-  storeName      String?        @map("store_name") @db.VarChar(100)
+  storeName        String?        @map("store_name") @db.VarChar(100)
   // Chi nhánh khách chọn nhận (khi deliveryMethod = STORE) & chi nhánh thực xuất kho (khi CONFIRMED)
-  pickupStoreId    Int?   @map("pickup_store_id") @db.UnsignedInt
-  pickupStore      Store? @relation("PickupOrders", fields: [pickupStoreId], references: [id], onDelete: SetNull)
-  fulfilledStoreId Int?   @map("fulfilled_store_id") @db.UnsignedInt
-  fulfilledStore   Store? @relation("FulfilledOrders", fields: [fulfilledStoreId], references: [id], onDelete: SetNull)
+  pickupStoreId    Int?           @map("pickup_store_id") @db.UnsignedInt
+  pickupStore      Store?         @relation("PickupOrders", fields: [pickupStoreId], references: [id], onDelete: SetNull)
+  fulfilledStoreId Int?           @map("fulfilled_store_id") @db.UnsignedInt
+  fulfilledStore   Store?         @relation("FulfilledOrders", fields: [fulfilledStoreId], references: [id], onDelete: SetNull)
+  // Chi nhánh đang giữ hàng cho đơn (chọn lúc đặt). Xác nhận / hủy thì về null. Đơn cũ trước khi có cơ chế này = null
+  reservedStoreId  Int?           @map("reserved_store_id") @db.UnsignedInt
+  reservedStore    Store?         @relation("ReservedOrders", fields: [reservedStoreId], references: [id], onDelete: SetNull)
 
   // Snapshot địa chỉ lúc đặt: user sửa/xóa Address sau này không ảnh hưởng đơn cũ
   recipientName String  @map("recipient_name") @db.VarChar(100)
@@ -57,6 +60,7 @@ model Order {
   payments       Payment[]
   stockMovements StockMovement[]
   couponUsage    CouponUsage?
+  refundRequests RefundRequest[]
 
   couponId Int?    @map("coupon_id") @db.UnsignedInt
   coupon   Coupon? @relation(fields: [couponId], references: [id], onDelete: SetNull)
@@ -64,6 +68,7 @@ model Order {
   @@index([userId, createdAt])
   @@index([status, createdAt])
   @@index([fulfilledStoreId])
+  @@index([reservedStoreId])
   @@map("orders")
 }
 

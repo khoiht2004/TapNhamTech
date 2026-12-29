@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Loader2Icon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { OrderItems } from "@/components/order/order-items";
@@ -20,6 +21,11 @@ import type { AdminOrder, OrderStatus } from "@/types";
 import { formatAddress } from "@/utils/address";
 import { useAdminOrderDetail } from "../_hooks/use-admin-order-detail";
 import { useReturnFocus } from "@/hooks/use-return-focus";
+import { useCurrentUser } from "@/hooks/use-current-user";
+import { REFUND_STATUS } from "@/config/bank";
+import { routes } from "@/config/routes";
+import { formatDateTime } from "@/utils/date";
+import { formatPrice } from "@/utils/format";
 
 type OrderDetailSheetProps = {
   orderId: string | null;
@@ -36,6 +42,7 @@ export function OrderDetailSheet({
 }: OrderDetailSheetProps) {
   const returnFocus = useReturnFocus();
   const { order, isError, retry } = useAdminOrderDetail(orderId);
+  const { user } = useCurrentUser();
 
   return (
     <Sheet open={Boolean(orderId)} onOpenChange={(open) => !open && onClose()}>
@@ -95,11 +102,49 @@ export function OrderDetailSheet({
                 {order.fulfilledStore && (
                   <Info label="Chi nhánh xuất kho">{order.fulfilledStore.name}</Info>
                 )}
+                {order.reservedStore && (
+                  <Info label="Đang giữ hàng tại">{order.reservedStore.name}</Info>
+                )}
                 {order.payment && (
                   <Info label="Thanh toán">
                     {PAYMENT_METHOD_LABEL[order.payment.method]}
                     <span className="text-on-surface-variant block">
                       {PAYMENT_STATUS_LABEL[order.payment.status]}
+                      {order.payment.paidAt && ` lúc ${formatDateTime(order.payment.paidAt)}`}
+                    </span>
+                    {order.payment.paymentCode && (
+                      <span className="block font-mono text-xs">
+                        Nội dung CK: {order.payment.paymentCode}
+                      </span>
+                    )}
+                  </Info>
+                )}
+                {order.refunds.length > 0 && (
+                  <Info label="Hoàn tiền">
+                    <span className="flex flex-col gap-2">
+                      {order.refunds.map((refund) => (
+                        <span key={refund.id} className="flex flex-col">
+                          <span>
+                            <span className="font-semibold tabular-nums">
+                              {formatPrice(refund.amount)}
+                            </span>{" "}
+                            · {REFUND_STATUS[refund.status].label}
+                            {refund.processedAt && ` lúc ${formatDateTime(refund.processedAt)}`}
+                          </span>
+                          <span className="text-on-surface-variant text-xs">
+                            {refund.note ?? refund.reason}
+                          </span>
+                        </span>
+                      ))}
+                      {user?.role === "ADMIN" &&
+                        order.refunds.some((r) => r.status === "PENDING") && (
+                          <Link
+                            href={routes.adminRefunds}
+                            className="text-primary text-xs font-medium hover:underline"
+                          >
+                            Xử lý ở trang Hoàn tiền
+                          </Link>
+                        )}
                     </span>
                   </Info>
                 )}

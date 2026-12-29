@@ -1,0 +1,37 @@
+  enum RefundStatus {
+  PENDING // chờ shop chuyển trả
+  DONE // đã chuyển trả
+}
+
+// Yêu cầu hoàn tiền: sinh tự động khi hủy đơn đã thanh toán, khi gán tay giao dịch dư tiền,
+// hoặc khi admin chọn "Hoàn tiền" cho 1 giao dịch chưa khớp. Admin chuyển trả xong thì bấm hoàn tất
+model RefundRequest {
+  id          Int          @id @default(autoincrement()) @db.UnsignedInt
+  publicId    String       @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
+  amount      Decimal      @db.Decimal(15, 0)
+  reason      String       @db.VarChar(255)
+  status      RefundStatus @default(PENDING)
+  // Ghi chú lúc hoàn tất: mã giao dịch hoàn, tài khoản đã chuyển trả...
+  note        String?      @db.VarChar(255)
+  createdAt   DateTime     @default(now()) @map("created_at")
+  processedAt DateTime?    @map("processed_at")
+
+  orderId Int?   @map("order_id") @db.UnsignedInt
+  order   Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  // Hoàn xong thì payment này chuyển REFUNDED
+  paymentId Int?     @map("payment_id") @db.UnsignedInt
+  payment   Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  // Giao dịch tiền vào cần trả lại (dư tiền / chưa khớp). UNIQUE: 1 giao dịch chỉ hoàn 1 lần
+  bankTransactionId Int?             @unique @map("bank_transaction_id") @db.UnsignedInt
+  bankTransaction   BankTransaction? @relation(fields: [bankTransactionId], references: [id], onDelete: SetNull)
+
+  processedById Int?  @map("processed_by_id") @db.UnsignedInt
+  processedBy   User? @relation("RefundsProcessed", fields: [processedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([orderId])
+  @@index([paymentId])
+  @@map("refund_requests")
+}

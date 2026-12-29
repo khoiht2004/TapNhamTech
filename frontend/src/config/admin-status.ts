@@ -8,7 +8,14 @@ import {
   TimerOffIcon,
   type LucideIcon,
 } from "lucide-react";
-import type { CouponAudience, CouponStatus, FlashSaleStatus, ProductStatus, Role, StockReason } from "@/types";
+import type {
+  CouponAudience,
+  CouponStatus,
+  FlashSaleStatus,
+  ProductStatus,
+  Role,
+  StockReason,
+} from "@/types";
 
 export type StatusStyle = { label: string; icon: LucideIcon; className: string };
 

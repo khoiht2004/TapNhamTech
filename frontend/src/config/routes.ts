@@ -6,10 +6,13 @@ export const routes = {
 
   /** Có item = "Mua ngay" đúng món đó, không có = thanh toán cả giỏ hàng */
   payment: (item?: { variantId: string; quantity: number }) =>
-    item ? `/payment?variant=${encodeURIComponent(item.variantId)}&qty=${item.quantity}` : "/payment",
+    item
+      ? `/payment?variant=${encodeURIComponent(item.variantId)}&qty=${item.quantity}`
+      : "/payment",
   /** Thanh toán giỏ hàng với mã giảm giá điền sẵn */
   paymentWithCoupon: (code: string) => `/payment?coupon=${encodeURIComponent(code)}`,
   paymentSuccess: (orderId: string) => `/payment/success?order=${encodeURIComponent(orderId)}`,
+  paymentTransfer: (orderId: string) => `/payment/transfer/${encodeURIComponent(orderId)}`,
 
   // Auth
   login: "/login",
@@ -36,6 +39,7 @@ export const routes = {
   adminStore: "/admin/store",
   adminUsers: "/admin/users",
   adminBank: "/admin/bank",
+  adminRefunds: "/admin/refunds",
   adminRoles: "/admin/roles",
   adminQueues: "/admin/queues",
   adminAuditLogs: "/admin/audit-logs",

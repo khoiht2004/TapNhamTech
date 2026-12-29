@@ -14,13 +14,11 @@ export const updateOrderStatusSchema = z
   .object({
     status: z.enum(ORDER_STATUSES, { error: "Trạng thái không hợp lệ" }),
     reason: z.string().trim().max(200, "Lý do tối đa 200 ký tự").optional(),
+    // Bỏ trống = xuất từ chi nhánh đang giữ hàng (đơn cũ chưa giữ hàng thì bắt buộc chọn)
     storeId: z.string().min(1, "Vui lòng chọn chi nhánh xuất kho").optional(),
   })
   .refine((d) => !["CANCELLED", "RETURNED"].includes(d.status) || (d.reason?.length ?? 0) >= 3, {
     message: "Vui lòng nhập lý do",
-  })
-  .refine((d) => d.status !== "CONFIRMED" || Boolean(d.storeId), {
-    message: "Vui lòng chọn chi nhánh xuất kho",
   });
 
 export type ListAdminOrdersQuery = z.infer<typeof listAdminOrdersQuerySchema>;

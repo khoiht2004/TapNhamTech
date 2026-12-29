@@ -2,6 +2,7 @@ import type { Role } from "./auth";
 import type { Pagination, Paginated } from "./catalog";
 import type { CouponType } from "./coupon";
 import type { Order, OrderDetail, OrderStatus } from "./order";
+import type { OrderRefund } from "./payment";
 
 /** Query chung của mọi danh sách trong trang quản trị */
 type AdminListParams = { search?: string; page?: number; limit?: number };
@@ -28,6 +29,9 @@ export type AdminOrder = Order & {
   customerEmail: string;
   pickupStore?: { id: string; name: string } | null;
   fulfilledStore?: { id: string; name: string } | null;
+  /** Chi nhánh đang giữ hàng cho đơn chờ xác nhận (null: đã xác nhận / đã hủy / đơn cũ) */
+  reservedStore?: { id: string; name: string } | null;
+  refunds: OrderRefund[];
   /** Các trạng thái được phép chuyển sang, rỗng = đơn đã kết thúc */
   nextStatuses: OrderStatus[];
 };
@@ -183,7 +187,8 @@ export type QuickLookupItem = {
   inventories: VariantStoreInventory[];
 };
 
-export type StockReason = "INITIAL" | "ORDER" | "ORDER_CONFIRMED" | "ORDER_RELEASE" | "ADMIN_ADJUST";
+export type StockReason =
+  "INITIAL" | "ORDER" | "ORDER_CONFIRMED" | "ORDER_RELEASE" | "ADMIN_ADJUST";
 
 /** GET /admin/products/:id/stock-movements */
 export type StockMovement = {

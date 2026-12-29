@@ -17,7 +17,7 @@ export function CouponBox({ preview, coupons, applied, onApply }: CouponBoxProps
   const { value, setValue, apply, clear, onSubmit } = useCouponInput(applied, onApply);
 
   return (
-    <div className="flex flex-col gap-3 border-t border-outline-variant pt-4">
+    <div className="border-outline-variant flex flex-col gap-3 border-t pt-4">
       <form onSubmit={onSubmit} className="flex flex-col gap-1.5">
         <label htmlFor="coupon" className="typo-label-md text-on-surface">
           Mã giảm giá
@@ -32,9 +32,14 @@ export function CouponBox({ preview, coupons, applied, onApply }: CouponBoxProps
             maxLength={50}
             aria-invalid={Boolean(preview.couponError)}
             aria-describedby="coupon-status"
-            className="h-11 bg-surface-lowest font-mono uppercase placeholder:font-sans placeholder:normal-case"
+            className="bg-surface-lowest h-11 font-mono uppercase placeholder:font-sans placeholder:normal-case"
           />
-          <Button type="submit" variant="outline" className="h-11 px-5 text-primary" disabled={!value.trim()}>
+          <Button
+            type="submit"
+            variant="outline"
+            className="text-primary h-11 px-5"
+            disabled={!value.trim()}
+          >
             Áp dụng
           </Button>
         </div>
@@ -43,11 +48,15 @@ export function CouponBox({ preview, coupons, applied, onApply }: CouponBoxProps
       <div id="coupon-status" aria-live="polite" className="text-xs empty:hidden">
         {preview.couponError && <p className="text-destructive">{preview.couponError}</p>}
         {preview.coupon && (
-          <p className="flex items-center justify-between gap-2 text-success">
+          <p className="text-success flex items-center justify-between gap-2">
             <span>
               Đã áp dụng {preview.coupon.code} (-{formatPrice(preview.discountAmount)})
             </span>
-            <button type="button" onClick={clear} className="inline-flex min-h-9 cursor-pointer items-center gap-1 px-1 text-on-surface-variant hover:text-on-surface">
+            <button
+              type="button"
+              onClick={clear}
+              className="text-on-surface-variant hover:text-on-surface inline-flex min-h-9 cursor-pointer items-center gap-1 px-1"
+            >
               <XIcon className="size-3.5" aria-hidden />
               Bỏ mã
             </button>
@@ -67,18 +76,27 @@ export function CouponBox({ preview, coupons, applied, onApply }: CouponBoxProps
                   disabled={!isEligible || isApplied}
                   onClick={() => apply(code)}
                   className={cn(
-                    "flex min-h-11 w-full items-center justify-between gap-3 rounded-sm border border-dashed px-3 py-2 text-left transition-colors enabled:cursor-pointer enabled:hover:border-primary",
+                    "enabled:hover:border-primary flex min-h-11 w-full items-center justify-between gap-3 rounded-sm border border-dashed px-3 py-2 text-left transition-colors enabled:cursor-pointer",
                     isApplied ? "border-primary bg-surface-low" : "border-outline-variant",
                   )}
                 >
                   <span className="flex min-w-0 flex-col">
-                    <span className={cn("font-mono text-xs font-semibold", isEligible ? "text-primary" : "text-on-surface-variant")}>
+                    <span
+                      className={cn(
+                        "font-mono text-xs font-semibold",
+                        isEligible ? "text-primary" : "text-on-surface-variant",
+                      )}
+                    >
                       {code}
                     </span>
-                    <span className="text-xs text-on-surface-variant">{description}</span>
+                    <span className="text-on-surface-variant text-xs">{description}</span>
                   </span>
-                  <span className="shrink-0 typo-label-md text-on-surface-variant">
-                    {isApplied ? "Đang dùng" : isEligible ? "Dùng mã" : `Đơn từ ${formatPrice(minOrderValue)}`}
+                  <span className="typo-label-md text-on-surface-variant shrink-0">
+                    {isApplied
+                      ? "Đang dùng"
+                      : isEligible
+                        ? "Dùng mã"
+                        : `Đơn từ ${formatPrice(minOrderValue)}`}
                   </span>
                 </button>
               </li>

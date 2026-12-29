@@ -3,6 +3,7 @@ import { CronJob } from "cron";
 import { cleanupExpiredTokens } from "@src/schedules/cleanup-expired-tokens.js";
 import { cleanupNotifications } from "@src/schedules/cleanup-notifications.js";
 import { cleanupQueue } from "@src/schedules/cleanup-queue.js";
+import { expireBankTransfers } from "@src/schedules/expire-bank-transfers.js";
 
 const TIMEZONE = "Asia/Ho_Chi_Minh";
 
@@ -35,6 +36,14 @@ CronJob.from({
 CronJob.from({
   cronTime: "0 2 * * *",
   onTick: safe("cleanupNotifications", cleanupNotifications),
+  timeZone: TIMEZONE,
+  start: true,
+});
+
+// Mỗi phút: hủy đơn chuyển khoản quá hạn chưa trả tiền
+CronJob.from({
+  cronTime: "* * * * *",
+  onTick: safe("expireBankTransfers", expireBankTransfers),
   timeZone: TIMEZONE,
   start: true,
 });

@@ -9,6 +9,7 @@ import locationRoutes from "./location/location.routes.js";
 import orderRoutes from "./order/order.routes.js";
 import storeRoutes from "./store/store.routes.js";
 import userRoutes from "./user/user.routes.js";
+import webhookRoutes from "./webhooks/webhooks.routes.js";
 // import chatbotRoutes from "./chatbot/chatbot.routes.js"; // CHATBOT (tạm tắt)
 
 const router = Router();
@@ -22,6 +23,8 @@ router.use("/orders", orderRoutes);
 router.use("/coupons", couponRoutes);
 router.use("/store", storeRoutes);
 router.use("/locations", locationRoutes);
+// Gọi từ hệ thống ngoài (SePay), tự xác thực bằng API key, không qua authRequired
+router.use("/webhooks", webhookRoutes);
 router.use("/", catalogRoutes);
 // router.use("/chatbot", chatbotRoutes); // CHATBOT (tạm tắt)
 

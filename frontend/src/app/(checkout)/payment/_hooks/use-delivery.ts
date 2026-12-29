@@ -20,7 +20,10 @@ export function useDelivery() {
 
   // Chưa chọn gì → tự lấy địa chỉ mặc định trong sổ địa chỉ
   const address =
-    addresses.find((a) => a.id === pickedAddressId) ?? addresses.find((a) => a.isDefault) ?? addresses[0] ?? null;
+    addresses.find((a) => a.id === pickedAddressId) ??
+    addresses.find((a) => a.isDefault) ??
+    addresses[0] ??
+    null;
   const store = stores.find((s) => s.id === pickedStoreId) ?? stores[0] ?? null;
   const mustAddAddress = addressQuery.isSuccess && addresses.length === 0;
 

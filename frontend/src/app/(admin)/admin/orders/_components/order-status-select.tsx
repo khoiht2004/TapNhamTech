@@ -13,18 +13,26 @@ import { ORDER_STATUS } from "@/config/order-status";
 import { cn } from "@/lib/utils";
 import type { AdminOrder, OrderStatus } from "@/types";
 
-type OrderStatusSelectProps = { order: AdminOrder; disabled: boolean; onChange: (status: OrderStatus) => void };
+type OrderStatusSelectProps = {
+  order: AdminOrder;
+  disabled: boolean;
+  onChange: (status: OrderStatus) => void;
+};
 
 /** Nút mang màu của trạng thái hiện tại. Chỉ liệt kê bước tiếp theo hợp lệ, đơn đã kết thúc thì hiện nhãn */
 export function OrderStatusSelect({ order, disabled, onChange }: OrderStatusSelectProps) {
   if (order.nextStatuses.length === 0) return <OrderStatusBadge status={order.status} />;
 
   return (
-    <Select value={order.status} disabled={disabled} onValueChange={(value) => onChange(value as OrderStatus)}>
+    <Select
+      value={order.status}
+      disabled={disabled}
+      onValueChange={(value) => onChange(value as OrderStatus)}
+    >
       <SelectTrigger
         aria-label={`Trạng thái đơn ${order.code}`}
         className={cn(
-          "w-44 rounded-full border-transparent px-3.5 typo-label-lg hover:border-current data-[size=default]:h-11 [&_svg]:text-current! [&_[data-slot=select-value]_svg]:size-4 [&_[data-slot=select-value]_svg]:p-0",
+          "typo-label-lg w-44 rounded-full border-transparent px-3.5 hover:border-current data-[size=default]:h-11 [&_[data-slot=select-value]_svg]:size-4 [&_[data-slot=select-value]_svg]:p-0 [&_svg]:text-current!",
           ORDER_STATUS[order.status].className,
         )}
       >

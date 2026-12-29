@@ -6,7 +6,11 @@ import { cn } from "@/lib/utils";
 import type { OrderStats, OrderStatsPeriod } from "@/types";
 import { formatPrice } from "@/utils/format";
 
-const PERIOD_LABEL: Record<OrderStatsPeriod, string> = { day: "hôm nay", month: "tháng này", year: "năm nay" };
+const PERIOD_LABEL: Record<OrderStatsPeriod, string> = {
+  day: "hôm nay",
+  month: "tháng này",
+  year: "năm nay",
+};
 
 /** Thứ tự cố định: màu luôn gắn với 1 trạng thái */
 const SEGMENTS = [
@@ -17,17 +21,31 @@ const SEGMENTS = [
   { key: "cancelled", label: "Đã hủy, đã trả", className: ORDER_STATUS.CANCELLED.solid },
 ] as const;
 
-export function OrderStatsSection({ stats, period }: { stats?: OrderStats; period: OrderStatsPeriod }) {
+export function OrderStatsSection({
+  stats,
+  period,
+}: {
+  stats?: OrderStats;
+  period: OrderStatsPeriod;
+}) {
   const count = (value?: number) => (value === undefined ? undefined : `${value} đơn`);
   const closed = stats ? stats.delivered + stats.cancelled : 0;
 
   return (
     <>
-      <StatGrid className="max-xl:[&>:last-child]:col-span-2 xl:grid-cols-5">
+      <StatGrid className="xl:grid-cols-5 max-xl:[&>:last-child]:col-span-2">
         <StatCard label={`Tổng số đơn (${PERIOD_LABEL[period]})`} value={count(stats?.total)} />
-        <StatCard label="Chờ xác nhận" value={count(stats?.pending)} valueClassName="text-warning" />
+        <StatCard
+          label="Chờ xác nhận"
+          value={count(stats?.pending)}
+          valueClassName="text-warning"
+        />
         <StatCard label="Đang giao" value={count(stats?.shipping)} valueClassName="text-shipping" />
-        <StatCard label="Hoàn thành" value={count(stats?.delivered)} valueClassName="text-success" />
+        <StatCard
+          label="Hoàn thành"
+          value={count(stats?.delivered)}
+          valueClassName="text-success"
+        />
         <StatCard
           label="Doanh thu (trừ đơn hủy, trả)"
           value={stats && formatPrice(stats.revenue)}
@@ -40,7 +58,7 @@ export function OrderStatsSection({ stats, period }: { stats?: OrderStats; perio
         actions={
           stats &&
           closed > 0 && (
-            <span className="text-xs text-on-surface-variant tabular-nums">
+            <span className="text-on-surface-variant text-xs tabular-nums">
               Giao thành công: {Math.round((stats.delivered / closed) * 100)}% số đơn đã kết thúc
             </span>
           )
@@ -48,7 +66,7 @@ export function OrderStatsSection({ stats, period }: { stats?: OrderStats; perio
       >
         {!stats && <Skeleton className="h-12" />}
         {stats?.total === 0 && (
-          <p className="text-sm text-on-surface-variant">Chưa có đơn nào {PERIOD_LABEL[period]}</p>
+          <p className="text-on-surface-variant text-sm">Chưa có đơn nào {PERIOD_LABEL[period]}</p>
         )}
         {stats && stats.total > 0 && (
           <div className="flex flex-col gap-3">
@@ -59,7 +77,10 @@ export function OrderStatsSection({ stats, period }: { stats?: OrderStats; perio
             </div>
             <ul className="flex flex-wrap gap-x-6 gap-y-2">
               {SEGMENTS.map(({ key, label, className }) => (
-                <li key={key} className="flex items-center gap-2 typo-label-md text-on-surface tabular-nums">
+                <li
+                  key={key}
+                  className="typo-label-md text-on-surface flex items-center gap-2 tabular-nums"
+                >
                   <span className={cn("size-2.5 rounded-full", className)} aria-hidden />
                   {label}: {stats[key]} ({Math.round((stats[key] / stats.total) * 100)}%)
                 </li>

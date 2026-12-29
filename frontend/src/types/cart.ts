@@ -23,4 +23,5 @@ export type CartItem = PurchaseLine & { id: string };
 export type Cart = { items: CartItem[]; totalQuantity: number; subtotal: number };
 
 /** Gửi variantId, hoặc productId để server tự chọn phiên bản mặc định */
-export type AddCartItemBody = { variantId: string; quantity: number } | { productId: string; quantity?: number };
+export type AddCartItemBody =
+  { variantId: string; quantity: number } | { productId: string; quantity?: number };

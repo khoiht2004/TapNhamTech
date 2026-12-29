@@ -8,7 +8,7 @@ enum NotificationAudience {
 model Notification {
   id        Int                  @id @default(autoincrement()) @db.UnsignedInt
   publicId  String               @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
-  /// ORDER_CREATED | ORDER_CANCELLED_BY_CUSTOMER | LOW_STOCK | JOB_FAILED
+  /// ORDER_CREATED | ORDER_CANCELLED_BY_CUSTOMER | LOW_STOCK | JOB_FAILED | PAYMENT_RECEIVED | REFUND_REQUESTED
   type      String               @map("type") @db.VarChar(32)
   audience  NotificationAudience @default(STAFF) @map("audience")
   title     String               @map("title") @db.VarChar(255)

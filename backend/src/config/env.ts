@@ -42,6 +42,14 @@ const envSchema = z.object({
   CLOUDINARY_API_KEY: z.string().optional(),
   CLOUDINARY_API_SECRET: z.string().optional(),
 
+  // SePay: header webhook "Authorization: Apikey <key>". Bỏ trống = từ chối mọi webhook
+  SEPAY_API_KEY: z.string().optional(),
+  // Sandbox chuyển khoản: hiện nút giả lập "chuyển đủ / thiếu / hết hạn" cho khách. KHÔNG bật ở production
+  PAYMENT_SANDBOX: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
+
   // AI (optional: dùng cho chatbot sau này)
   AI_GATEWAY_API_KEY: z.string().optional(),
 });

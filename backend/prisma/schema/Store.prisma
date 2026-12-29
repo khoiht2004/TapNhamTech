@@ -33,16 +33,19 @@ model Store {
   inventories     StoreInventory[]
   fulfilledOrders Order[]          @relation("FulfilledOrders")
   pickupOrders    Order[]          @relation("PickupOrders")
+  reservedOrders  Order[]          @relation("ReservedOrders")
   stockMovements  StockMovement[]
 
   @@map("stores")
 }
 
-// Tồn kho thực tế tại từng chi nhánh (trừ khi nhân viên xác nhận đơn CONFIRMED)
+// Tồn kho tại từng chi nhánh. stock = còn bán được, reserved = đang giữ cho đơn chờ xác nhận.
+// Hàng thực có trong kho = stock + reserved
 model StoreInventory {
   id        Int      @id @default(autoincrement()) @db.UnsignedInt
   publicId  String   @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
   stock     Int      @default(0)
+  reserved  Int      @default(0)
   updatedAt DateTime @updatedAt @map("updated_at")
 
   storeId Int   @map("store_id") @db.UnsignedInt

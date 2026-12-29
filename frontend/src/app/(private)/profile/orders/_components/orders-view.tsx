@@ -36,9 +36,12 @@ export function OrdersView() {
       <h1 className="sr-only">Đơn hàng của tôi</h1>
       <OrderStats data={data} />
 
-      <div className="flex flex-col gap-3 rounded-lg border border-outline-variant bg-surface-lowest p-4 sm:flex-row">
+      <div className="border-outline-variant bg-surface-lowest flex flex-col gap-3 rounded-lg border p-4 sm:flex-row">
         <div className="relative flex flex-1 items-center">
-          <SearchIcon className="pointer-events-none absolute left-3 size-5 text-on-surface-variant" aria-hidden />
+          <SearchIcon
+            className="text-on-surface-variant pointer-events-none absolute left-3 size-5"
+            aria-hidden
+          />
           <Input
             type="search"
             aria-label="Tìm đơn hàng"
@@ -65,7 +68,7 @@ export function OrdersView() {
       )}
 
       {orders.isError && (
-        <div className="flex flex-col items-center gap-3 py-12 text-sm text-on-surface-variant">
+        <div className="text-on-surface-variant flex flex-col items-center gap-3 py-12 text-sm">
           Không tải được đơn hàng
           <Button variant="outline" onClick={orders.retry}>
             Thử lại
@@ -74,8 +77,8 @@ export function OrdersView() {
       )}
 
       {data && data.items.length === 0 && (
-        <div className="flex flex-col items-center gap-2 rounded-lg border border-outline-variant bg-surface-lowest py-16 text-center">
-          <PackageIcon className="size-10 text-on-surface-variant" aria-hidden />
+        <div className="border-outline-variant bg-surface-lowest flex flex-col items-center gap-2 rounded-lg border py-16 text-center">
+          <PackageIcon className="text-on-surface-variant size-10" aria-hidden />
           <p className="typo-title-md">
             {data.counts.all === 0 ? "Bạn chưa có đơn hàng nào" : "Không có đơn hàng phù hợp"}
           </p>
@@ -83,7 +86,12 @@ export function OrdersView() {
       )}
 
       {data && data.items.length > 0 && (
-        <ul className={cn("flex flex-col gap-4 transition-opacity", orders.isFetching && "opacity-60")}>
+        <ul
+          className={cn(
+            "flex flex-col gap-4 transition-opacity",
+            orders.isFetching && "opacity-60",
+          )}
+        >
           {data.items.map((order) => (
             <OrderCard
               key={order.id}
@@ -98,7 +106,11 @@ export function OrdersView() {
       )}
 
       {data && (
-        <Pagination pagination={data.pagination} isFetching={orders.isFetching} onChange={orders.changePage} />
+        <Pagination
+          pagination={data.pagination}
+          isFetching={orders.isFetching}
+          onChange={orders.changePage}
+        />
       )}
 
       <OrderDetailDialog orderId={orders.viewingId} onClose={orders.closeDetail} />
@@ -139,11 +151,11 @@ function OrderStats({ data }: { data?: OrderList }) {
       {stats.map(({ label, value, icon: Icon, className }) => (
         <div
           key={label}
-          className="flex items-center gap-3 rounded-lg border border-outline-variant bg-surface-lowest p-4 last:col-span-2 md:last:col-span-1"
+          className="border-outline-variant bg-surface-lowest flex items-center gap-3 rounded-lg border p-4 last:col-span-2 md:last:col-span-1"
         >
           <Icon className={cn("size-10 shrink-0 rounded-sm p-2.5", className)} aria-hidden />
           <div className="flex min-w-0 flex-col">
-            <dt className="text-xs text-on-surface-variant">{label}</dt>
+            <dt className="text-on-surface-variant text-xs">{label}</dt>
             <dd className="typo-title-lg text-on-surface tabular-nums">{value ?? "–"}</dd>
           </div>
         </div>

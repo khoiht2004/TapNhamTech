@@ -10,3 +10,6 @@ export const LOW_STOCK_THRESHOLD = 5;
 
 /** Dưới ngưỡng này mới hiện số lượng tồn kho trên storefront; từ ngưỡng trở lên chỉ hiện "Còn hàng" */
 export const CLIENT_LOW_STOCK_THRESHOLD = 10;
+
+/** Chuyển khoản: giữ hàng chờ khách trả tiền (phút). Quá hạn → cron hủy đơn, trả kho */
+export const BANK_TRANSFER_HOLD_MINUTES = 30;

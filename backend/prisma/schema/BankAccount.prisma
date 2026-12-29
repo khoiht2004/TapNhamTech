@@ -1,0 +1,52 @@
+// Tài khoản nhận chuyển khoản (đang dùng 1 dòng có is_active = true)
+model BankAccount {
+  id             Int      @id @default(autoincrement()) @db.UnsignedInt
+  // Mã ngân hàng theo VietQR (VD: TCB, VCB, MB) để dựng ảnh QR
+  bankCode       String   @map("bank_code") @db.VarChar(20)
+  bankName       String   @map("bank_name") @db.VarChar(100)
+  accountNumber  String   @map("account_number") @db.VarChar(30)
+  // Chữ in hoa không dấu, đúng tên chủ tài khoản
+  accountName    String   @map("account_name") @db.VarChar(100)
+  branch         String?  @db.VarChar(100)
+  // Tiền tố nội dung chuyển khoản, VD TNT → TNT261228054775
+  transferPrefix String   @map("transfer_prefix") @db.VarChar(10)
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("bank_accounts")
+}
+
+enum BankTransactionStatus {
+  MATCHED
+  UNMATCHED
+  IGNORED
+  REFUND // admin chuyển sang hoàn tiền (xem refund_requests)
+}
+
+// Mọi webhook tiền vào từ SePay, kể cả không khớp đơn nào (để đối soát / gán tay)
+model BankTransaction {
+  id              Int                   @id @default(autoincrement()) @db.UnsignedInt
+  publicId        String                @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
+  // id giao dịch phía SePay: UNIQUE để webhook gửi trùng chỉ xử lý 1 lần
+  sepayId         BigInt                @unique @map("sepay_id") @db.UnsignedBigInt
+  gateway         String?               @db.VarChar(50)
+  accountNumber   String?               @map("account_number") @db.VarChar(30)
+  amount          Decimal               @db.Decimal(15, 0)
+  content         String                @db.VarChar(500)
+  referenceCode   String?               @map("reference_code") @db.VarChar(100)
+  transactionDate DateTime?             @map("transaction_date")
+  raw             Json
+  status          BankTransactionStatus
+  note            String?               @db.VarChar(255)
+  createdAt       DateTime              @default(now()) @map("created_at")
+  updatedAt       DateTime              @updatedAt @map("updated_at")
+
+  paymentId     Int?           @map("payment_id") @db.UnsignedInt
+  payment       Payment?       @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  refundRequest RefundRequest?
+
+  @@index([status, createdAt])
+  @@index([paymentId])
+  @@map("bank_transactions")
+}

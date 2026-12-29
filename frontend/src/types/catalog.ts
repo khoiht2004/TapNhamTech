@@ -41,7 +41,8 @@ export type Pagination = { page: number; limit: number; total: number; totalPage
 export type Paginated<T> = { items: T[]; pagination: Pagination };
 
 /** relevance = theo độ khớp từ khóa, chỉ dùng khi có q */
-export type ProductSort = "relevance" | "newest" | "popular" | "price_asc" | "price_desc" | "discount";
+export type ProductSort =
+  "relevance" | "newest" | "popular" | "price_asc" | "price_desc" | "discount";
 
 /** GET /products — các field danh sách gửi lên dạng "a,b,c" */
 export type ProductListParams = {
