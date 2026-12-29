@@ -1,4 +1,5 @@
 import type { Prisma } from "@generated/prisma/client.js";
+import { audit, diff } from "@src/modules/audit/audit.js";
 import { Messages } from "@src/constants/index.js";
 import { AppError } from "@src/errors/app-error.js";
 import { prisma } from "@src/lib/prisma.js";
@@ -66,17 +67,30 @@ class AdminFlashSalesService {
   }
 
   async create(dto: SaveFlashSaleDto) {
-    return toSale(await prisma.flashSale.create({ data: dto, select: saleSelect }));
+    const sale = toSale(await prisma.flashSale.create({ data: dto, select: saleSelect }));
+    await audit(prisma, { action: "flash_sale.created", entityType: "flash_sale", entityId: sale.id, summary: `Tạo flash sale ${sale.name}` });
+    return sale;
   }
 
   async update(publicId: string, dto: SaveFlashSaleDto) {
-    await this.findId(publicId);
-    return toSale(await prisma.flashSale.update({ where: { publicId }, data: dto, select: saleSelect }));
+    const before = await prisma.flashSale.findUnique({ where: { publicId }, select: { name: true, startsAt: true, endsAt: true, isActive: true } });
+    if (!before) throw AppError.notFound(Messages.FLASH_SALE_NOT_FOUND);
+    const sale = toSale(await prisma.flashSale.update({ where: { publicId }, data: dto, select: saleSelect }));
+    const changes = diff(before, sale, ["name", "startsAt", "endsAt", "isActive"]);
+    if (changes) await audit(prisma, { action: "flash_sale.updated", entityType: "flash_sale", entityId: publicId, summary: `Sửa flash sale ${sale.name}`, changes });
+    return sale;
   }
 
   async setActive(publicId: string, isActive: boolean) {
     await this.findId(publicId);
-    return toSale(await prisma.flashSale.update({ where: { publicId }, data: { isActive }, select: saleSelect }));
+    const sale = toSale(await prisma.flashSale.update({ where: { publicId }, data: { isActive }, select: saleSelect }));
+    await audit(prisma, {
+      action: isActive ? "flash_sale.enabled" : "flash_sale.paused",
+      entityType: "flash_sale",
+      entityId: publicId,
+      summary: `${isActive ? "Bật" : "Tạm dừng"} flash sale ${sale.name}`,
+    });
+    return sale;
   }
 
   async addItem(publicId: string, { variantId, ...item }: AddFlashSaleItemDto) {

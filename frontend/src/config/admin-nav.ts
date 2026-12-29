@@ -1,5 +1,7 @@
 import {
+  HistoryIcon,
   LandmarkIcon,
+  ListChecksIcon,
   LayoutDashboardIcon,
   PackageIcon,
   ReceiptTextIcon,
@@ -63,6 +65,8 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { label: "Thông tin cửa hàng", href: routes.adminStore, icon: StoreIcon },
       { label: "Quản lý người dùng", href: routes.adminUsers, icon: UsersIcon },
+      { label: "Nhật ký thao tác", href: routes.adminAuditLogs, icon: HistoryIcon },
+      { label: "Hàng đợi (Queue)", href: routes.adminQueues, icon: ListChecksIcon },
       { label: "Ngân hàng CK", href: routes.adminBank, icon: LandmarkIcon, comingSoon: true },
       {
         label: "Vai trò & Phân quyền",

@@ -5,6 +5,7 @@ import {
   apiRateLimiter,
   errorHandler,
   notFoundHandler,
+  requestContext,
   responseFormat,
 } from "@src/middlewares/index.js";
 import routes from "@src/modules/index.js";
@@ -20,6 +21,7 @@ export function createApp() {
 
   app.use(cors(corsOptions));
   app.use(express.json());
+  app.use(requestContext);
   app.use(apiRateLimiter);
 
   app.use("/api", routes);

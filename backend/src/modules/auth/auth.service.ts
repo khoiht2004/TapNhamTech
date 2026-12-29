@@ -1,4 +1,5 @@
 import bcrypt from "bcrypt";
+import { audit } from "@src/modules/audit/audit.js";
 import jwt from "jsonwebtoken";
 import { env } from "@src/config/env.js";
 import {
@@ -144,12 +145,32 @@ class AuthService {
     const isMatch = user
       ? await bcrypt.compare(password, user.password)
       : false;
+    const isStaff = user?.role === "ADMIN" || user?.role === "STAFF";
     if (!user || !isMatch || !user.isActive) {
+      // Chỉ ghi đăng nhập sai vào tài khoản quản trị (khách hàng không ghi)
+      if (user && isStaff) {
+        await audit(prisma, {
+          actorId: null,
+          action: "auth.login_failed",
+          entityType: "user",
+          entityId: user.publicId,
+          summary: `Đăng nhập thất bại: ${user.email}${user.isActive ? "" : " (tài khoản đã khóa)"}`,
+        });
+      }
       throw AppError.unauthorized(Messages.INVALID_CREDENTIALS);
     }
     if (!user.isVerified) throw AppError.forbidden(Messages.NOT_VERIFIED);
 
     const tokens = await this.issueTokens(user);
+    if (isStaff) {
+      await audit(prisma, {
+        actorId: user.id,
+        action: "auth.admin_login",
+        entityType: "user",
+        entityId: user.publicId,
+        summary: `${user.email} đăng nhập (${user.role})`,
+      });
+    }
     return {
       id: user.publicId,
       email: user.email,
@@ -261,6 +282,15 @@ class AuthService {
       prisma.refreshToken.deleteMany({ where: { userId: user.id } }),
     ]);
     const tokens = await this.issueTokens(user);
+    if (user.role === "ADMIN" || user.role === "STAFF") {
+      await audit(prisma, {
+        actorId: user.id,
+        action: "auth.password_changed",
+        entityType: "user",
+        entityId: user.publicId,
+        summary: `${user.email} đổi mật khẩu`,
+      });
+    }
     await queueService.push(
       "sendPasswordChangeEmail",
       { email: user.email },

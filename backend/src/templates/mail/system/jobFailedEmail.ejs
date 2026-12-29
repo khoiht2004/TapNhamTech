@@ -1,0 +1,13 @@
+<%- include("../partials/header", { title: "Job trong hàng đợi bị lỗi", preview: type + " lỗi sau " + attempts + " lần thử" }) %>
+    <p style="margin:0 0 20px;font-size:15px;line-height:24px;color:#3e4943">Job dưới đây đã tự thử lại <strong><%= attempts %> lần</strong> nhưng vẫn lỗi. Vui lòng kiểm tra rồi thử lại hoặc hủy trong trang quản lý hàng đợi.</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+      <td bgcolor="#f1f4f2" style="border-radius:8px;padding:16px;font-size:14px;line-height:22px;color:#3e4943">
+        Loại job<br><strong style="color:#181c1c"><%= type %></strong> (mã <%= publicId %>)<br><br>
+        Thời gian<br><strong style="color:#181c1c"><%= failedAt %></strong><br><br>
+        Lỗi cuối<br><code style="color:#b3261e"><%= error %></code>
+      </td>
+    </tr></table>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px"><tr>
+      <td bgcolor="#005d42" style="border-radius:8px"><a href="<%= queuesUrl %>" style="display:inline-block;padding:12px 20px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none">Mở trang hàng đợi</a></td>
+    </tr></table>
+<%- include("../partials/footer") %>

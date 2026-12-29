@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { HouseIcon } from "lucide-react";
+import { NotificationBell } from "@/components/admin/notifications/notification-bell";
 import type { BreadcrumbEntry } from "@/components/common/page-breadcrumb";
 import { AdminMobileNav } from "@/components/layouts/admin/admin-mobile-nav";
 import { AdminSidebarToggle } from "@/components/layouts/admin/admin-sidebar-toggle";
@@ -67,7 +68,10 @@ export function AdminPage({ title, parent, actions, children }: AdminPageProps) 
             </BreadcrumbList>
           </Breadcrumb>
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        <div className="flex flex-wrap items-center gap-2">
+          {actions}
+          <NotificationBell />
+        </div>
       </header>
 
       <main

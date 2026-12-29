@@ -7,3 +7,4 @@ export type * from "./order";
 export type * from "./coupon";
 export type * from "./store";
 export type * from "./admin";
+export type * from "./system";

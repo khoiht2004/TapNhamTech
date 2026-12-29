@@ -47,6 +47,8 @@ flowchart TD
 - Trạng thái cũ nằm trong điều kiện UPDATE: 2 người bấm cùng lúc thì chỉ 1 người thành công, người còn lại nhận 409.
 - Mỗi lần đổi trạng thái ghi `order_status_history` (người đổi, ghi chú, chi nhánh xuất nếu có).
 - Khách chỉ hủy được đơn PENDING. Hủy/hoàn bắt buộc có lý do.
+- Chuyển sang SHIPPING hoặc DELIVERED: đẩy job `sendOrderStatusEmail` gửi mail cho khách trong cùng transaction (BF-10).
+- Mỗi lần admin đổi trạng thái ghi audit `order.status_changed`; đơn mới và khách tự hủy tạo thông báo chuông (BF-11).
 
 ## Cần kiểm tra
 - [ ] Đi đủ vòng đời HOME: PENDING → CONFIRMED → PACKING → SHIPPING → DELIVERED (payment thành PAID).

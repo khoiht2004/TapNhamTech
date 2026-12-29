@@ -1,0 +1,22 @@
+/// Nhật ký thao tác quản trị. Chỉ ghi hành vi thay đổi dữ liệu quan trọng, không ghi thao tác đọc, không ghi mật khẩu/token
+model AuditLog {
+  id         Int      @id @default(autoincrement()) @db.UnsignedInt
+  /// null = hệ thống
+  userId     Int?     @map("user_id") @db.UnsignedInt
+  action     String   @map("action") @db.VarChar(64)
+  entityType String   @map("entity_type") @db.VarChar(32)
+  entityId   String?  @map("entity_id") @db.VarChar(32)
+  summary    String   @map("summary") @db.VarChar(255)
+  /// { field: [cũ, mới] } chỉ các trường đổi
+  changes    Json?    @map("changes")
+  ip         String?  @map("ip") @db.VarChar(45)
+  userAgent  String?  @map("user_agent") @db.VarChar(255)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamp(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

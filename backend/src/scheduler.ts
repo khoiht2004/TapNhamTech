@@ -1,6 +1,7 @@
 import "@src/config/env.js";
 import { CronJob } from "cron";
 import { cleanupExpiredTokens } from "@src/schedules/cleanup-expired-tokens.js";
+import { cleanupNotifications } from "@src/schedules/cleanup-notifications.js";
 import { cleanupQueue } from "@src/schedules/cleanup-queue.js";
 
 const TIMEZONE = "Asia/Ho_Chi_Minh";
@@ -26,6 +27,14 @@ CronJob.from({
 CronJob.from({
   cronTime: "30 1 * * *",
   onTick: safe("cleanupQueue", cleanupQueue),
+  timeZone: TIMEZONE,
+  start: true,
+});
+
+// 2:00 sáng mỗi ngày
+CronJob.from({
+  cronTime: "0 2 * * *",
+  onTick: safe("cleanupNotifications", cleanupNotifications),
   timeZone: TIMEZONE,
   start: true,
 });

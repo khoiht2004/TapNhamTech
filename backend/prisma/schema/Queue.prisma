@@ -6,8 +6,14 @@ model Queue {
   status     String   @default("pending") @map("status") @db.VarChar(255)
   isPriority Int      @default(0) @map("is_priority") @db.SmallInt
   info       String?  @map("info") @db.Text
+  /// Số lần đã chạy (tự thử lại tối đa 5 lần)
+  attempts   Int      @default(0) @map("attempts") @db.UnsignedTinyInt
+  /// Chưa tới giờ này thì worker chưa lấy (chờ giữa các lần thử lại)
+  runAt      DateTime @default(now()) @map("run_at") @db.Timestamp(3)
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamp(6)
   updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp(6)
 
+  @@index([status, runAt])
+  @@index([status, createdAt])
   @@map("queues")
 }

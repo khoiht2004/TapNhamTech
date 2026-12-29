@@ -1,0 +1,21 @@
+<%
+  const heading = status === "SHIPPING" ? "Đơn hàng đang được giao" : (deliveryMethod === "STORE" ? "Bạn đã nhận hàng tại cửa hàng" : "Đơn hàng đã giao thành công");
+  const intro = status === "SHIPPING"
+    ? "Đơn hàng của bạn đã rời kho và đang trên đường tới. Vui lòng để ý điện thoại để nhận hàng."
+    : "Cảm ơn bạn đã mua sắm. Nếu có vấn đề với sản phẩm, hãy liên hệ chúng tôi để được hỗ trợ.";
+%>
+<%- include("../partials/header", { title: heading, preview: "Đơn hàng #" + code }) %>
+    <p style="margin:0 0 20px;font-size:15px;line-height:24px;color:#3e4943">Xin chào <%= name || "bạn" %>, <%= intro %></p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+      <td bgcolor="#f1f4f2" style="border-radius:8px;padding:16px;font-size:14px;line-height:22px;color:#3e4943">
+        Mã đơn<br><strong style="font-size:16px;color:#181c1c">#<%= code %></strong>
+        <% items.forEach(function (item) { %>
+          <br><%= item.name %> × <%= item.quantity %>
+        <% }) %>
+        <br><br>Tổng tiền <strong style="color:#181c1c"><%= total %></strong>
+      </td>
+    </tr></table>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px"><tr>
+      <td bgcolor="#005d42" style="border-radius:8px"><a href="<%= ordersUrl %>" style="display:inline-block;padding:12px 20px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none">Xem đơn hàng</a></td>
+    </tr></table>
+<%- include("../partials/footer") %>

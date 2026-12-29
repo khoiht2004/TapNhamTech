@@ -30,6 +30,8 @@ model User {
   couponUsages       CouponUsage[]
   coupons            UserCoupon[]
   stockMovements     StockMovement[]
+  notificationReads  NotificationRead[]
+  auditLogs          AuditLog[]
 
   @@map("users")
 }

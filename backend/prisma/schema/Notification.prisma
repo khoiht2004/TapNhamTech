@@ -1,0 +1,39 @@
+/// Ai nhận: STAFF = mọi ADMIN + STAFF, ADMIN = chỉ ADMIN
+enum NotificationAudience {
+  STAFF
+  ADMIN
+}
+
+/// Thông báo trong chuông admin. 1 thông báo dùng chung cho mọi người nhận, trạng thái đọc nằm ở notification_reads
+model Notification {
+  id        Int                  @id @default(autoincrement()) @db.UnsignedInt
+  publicId  String               @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
+  /// ORDER_CREATED | ORDER_CANCELLED_BY_CUSTOMER | LOW_STOCK | JOB_FAILED
+  type      String               @map("type") @db.VarChar(32)
+  audience  NotificationAudience @default(STAFF) @map("audience")
+  title     String               @map("title") @db.VarChar(255)
+  body      String?              @map("body") @db.VarChar(500)
+  link      String?              @map("link") @db.VarChar(255)
+  /// publicId đối tượng liên quan (đơn, phiên bản, job) để chống trùng
+  entityId  String?              @map("entity_id") @db.VarChar(32)
+  createdAt DateTime             @default(now()) @map("created_at") @db.Timestamp(3)
+
+  reads NotificationRead[]
+
+  @@index([audience, createdAt])
+  @@index([type, entityId, createdAt])
+  @@map("notifications")
+}
+
+model NotificationRead {
+  notificationId Int      @map("notification_id") @db.UnsignedInt
+  userId         Int      @map("user_id") @db.UnsignedInt
+  readAt         DateTime @default(now()) @map("read_at") @db.Timestamp(3)
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([notificationId, userId])
+  @@index([userId])
+  @@map("notification_reads")
+}

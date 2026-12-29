@@ -1,0 +1,43 @@
+/** Nhóm hành động trong bộ lọc nhật ký (khớp tiền tố action ở backend) */
+export const AUDIT_GROUPS = [
+  { value: "all", label: "Tất cả hành động" },
+  { value: "order", label: "Đơn hàng" },
+  { value: "product", label: "Sản phẩm" },
+  { value: "coupon", label: "Mã giảm giá" },
+  { value: "flash_sale", label: "Flash sale" },
+  { value: "user", label: "Người dùng" },
+  { value: "store", label: "Cửa hàng" },
+  { value: "auth", label: "Đăng nhập & bảo mật" },
+  { value: "queue", label: "Hàng đợi" },
+];
+
+/** Tên tiếng Việt cho từng action của audit log */
+export const AUDIT_ACTION_LABEL: Record<string, string> = {
+  "order.status_changed": "Đổi trạng thái đơn",
+  "product.created": "Tạo sản phẩm",
+  "product.updated": "Sửa sản phẩm",
+  "product.hidden": "Ẩn sản phẩm",
+  "product.status_changed": "Đổi trạng thái sản phẩm",
+  "coupon.created": "Tạo mã giảm giá",
+  "coupon.updated": "Sửa mã giảm giá",
+  "coupon.enabled": "Bật mã giảm giá",
+  "coupon.disabled": "Tắt mã giảm giá",
+  "flash_sale.created": "Tạo flash sale",
+  "flash_sale.updated": "Sửa flash sale",
+  "flash_sale.enabled": "Bật flash sale",
+  "flash_sale.paused": "Tạm dừng flash sale",
+  "user.created": "Tạo tài khoản",
+  "user.role_changed": "Đổi quyền",
+  "user.locked": "Khóa tài khoản",
+  "user.unlocked": "Mở khóa tài khoản",
+  "store.info_updated": "Sửa thông tin cửa hàng",
+  "store.created": "Thêm chi nhánh",
+  "store.updated": "Sửa chi nhánh",
+  "store.hidden": "Ẩn chi nhánh",
+  "store.shown": "Mở lại chi nhánh",
+  "auth.admin_login": "Đăng nhập quản trị",
+  "auth.login_failed": "Đăng nhập thất bại",
+  "auth.password_changed": "Đổi mật khẩu",
+  "queue.retried": "Thử lại job",
+  "queue.cancelled": "Hủy job",
+};

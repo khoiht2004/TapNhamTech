@@ -42,3 +42,11 @@ export function formatDayLabel(day: string) {
   const [year = 0, month = 1, date = 1] = day.split("-").map(Number);
   return `${WEEKDAYS[new Date(year, month - 1, date).getDay()]} ${pad(date)}/${pad(month)}`;
 }
+
+/** "28/12/2026, 22:16:05" (ngày giờ đầy đủ, dùng cho nhật ký/hàng đợi) */
+export function formatDateTime(date: DateInput) {
+  return new Date(date).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "medium" });
+}
+
+/** Giá trị trống trong bảng so sánh cũ → mới */
+export const showValue = (v: unknown) => (v === null || v === undefined || v === "" ? "(trống)" : String(v));

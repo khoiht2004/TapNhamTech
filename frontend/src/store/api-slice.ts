@@ -25,6 +25,9 @@ export const apiSlice = createApi({
     "FlashSale",
     "AdminCoupon",
     "AdminUser",
+    "AdminNotification",
+    "AdminQueue",
+    "AdminAuditLog",
   ],
   endpoints: () => ({}),
 });

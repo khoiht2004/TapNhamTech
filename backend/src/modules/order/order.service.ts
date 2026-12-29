@@ -11,6 +11,7 @@ import { cartService } from "@src/modules/cart/cart.service.js";
 import { lineVariantSelect, toLine } from "@src/modules/cart/purchase-line.js";
 import { resolvePrice } from "@src/modules/pricing/variant-price.js";
 import { recordStock } from "@src/modules/inventory/stock-movement.js";
+import { notificationService } from "@src/modules/notification/notification.service.js";
 import { couponService } from "./coupon.service.js";
 import { releaseOrder } from "./release-order.js";
 import type {
@@ -245,6 +246,15 @@ class OrderService {
           await recordStock(tx, { variantId: variant.id, change: -quantity, reason: "ORDER", orderId: order.id, userId });
         }
 
+        // Cùng transaction: đơn lỗi thì không có thông báo
+        await notificationService.orderCreated(tx, {
+          publicId: order.publicId,
+          code: order.code,
+          itemCount: quote.lines.reduce((sum, l) => sum + l.quantity, 0),
+          total: Number(quote.total),
+        });
+        await notificationService.lowStock(tx, quote.lines.map((l) => l.variant.id));
+
         if (!dto.items) {
           const ordered = quote.lines.map((l) => l.variant.id);
           await tx.cartItem.deleteMany({
@@ -337,7 +347,7 @@ class OrderService {
     await prisma.$transaction(async (tx) => {
       const order = await tx.order.findFirst({
         where: { publicId, userId },
-        select: { id: true },
+        select: { id: true, code: true },
       });
       if (!order) throw AppError.notFound(Messages.ORDER_NOT_FOUND);
 
@@ -358,6 +368,7 @@ class OrderService {
           changedById: userId,
         },
       });
+      await notificationService.orderCancelledByCustomer(tx, { publicId, code: order.code, reason });
     });
     return this.detail(userId, publicId);
   }

@@ -1,4 +1,6 @@
 import type { Prisma } from "@generated/prisma/client.js";
+import { audit, diff } from "@src/modules/audit/audit.js";
+import { notificationService } from "@src/modules/notification/notification.service.js";
 import { LOW_STOCK_THRESHOLD, Messages } from "@src/constants/index.js";
 import { AppError } from "@src/errors/app-error.js";
 import { destroyImages } from "@src/lib/cloudinary.js";
@@ -268,6 +270,13 @@ class AdminProductsService {
           await recordStock(tx, { variantId, storeId: firstStoreId, change: stock, reason: "INITIAL", userId: actorId });
         }
       }
+      await audit(tx, {
+        actorId,
+        action: "product.created",
+        entityType: "product",
+        entityId: product.publicId,
+        summary: `Tạo sản phẩm ${dto.name}`,
+      });
       return product.publicId;
     });
     return this.detail(publicId);
@@ -277,7 +286,7 @@ class AdminProductsService {
   async update(actorId: number, publicId: string, dto: SaveProductDto) {
     const current = await prisma.product.findUnique({
       where: { publicId },
-      select: { id: true, variants: { select: { id: true, publicId: true } } },
+      select: { id: true, name: true, status: true, variants: { select: { id: true, publicId: true } } },
     });
     if (!current) throw AppError.notFound(Messages.PRODUCT_NOT_FOUND);
     const data = await this.toProductData(dto);
@@ -377,17 +386,38 @@ class AdminProductsService {
             await recordStock(tx, { variantId, storeId: firstStoreId, change, reason: "ADMIN_ADJUST", userId: actorId, note: dto.stockNote });
           }
         }
+        await audit(tx, {
+          actorId,
+          action: "product.updated",
+          entityType: "product",
+          entityId: publicId,
+          summary: `Sửa sản phẩm ${dto.name}`,
+          changes: diff(current, { name: dto.name, status: dto.status }, ["name", "status"]),
+        });
         return removed.map((i) => i.url);
       },
       { timeout: 15_000 },
     );
     destroyImages(removedUrls);
+    // Sửa tồn kho có thể làm phiên bản xuống dưới ngưỡng
+    const variants = await prisma.productVariant.findMany({ where: { productId: current.id }, select: { id: true } });
+    await notificationService.lowStock(prisma, variants.map((v) => v.id));
     return this.detail(publicId);
   }
 
   async setStatus(publicId: string, { status }: SetProductStatusDto) {
-    const { count } = await prisma.product.updateMany({ where: { publicId }, data: { status } });
-    if (count === 0) throw AppError.notFound(Messages.PRODUCT_NOT_FOUND);
+    const before = await prisma.product.findUnique({ where: { publicId }, select: { name: true, status: true } });
+    if (!before) throw AppError.notFound(Messages.PRODUCT_NOT_FOUND);
+    await prisma.product.update({ where: { publicId }, data: { status } });
+    if (before.status !== status) {
+      await audit(prisma, {
+        action: status === "HIDDEN" ? "product.hidden" : "product.status_changed",
+        entityType: "product",
+        entityId: publicId,
+        summary: `${before.name}: ${before.status} → ${status}`,
+        changes: { status: [before.status, status] },
+      });
+    }
   }
 
   /** Tên thông số các sản phẩm cùng danh mục đang dùng, theo thứ tự thường gặp trên trang bán hàng */

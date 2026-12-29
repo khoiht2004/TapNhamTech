@@ -1,4 +1,5 @@
 import type { Prisma } from "@generated/prisma/client.js";
+import { audit, diff } from "@src/modules/audit/audit.js";
 import { Messages } from "@src/constants/index.js";
 import { AppError } from "@src/errors/app-error.js";
 import { prisma } from "@src/lib/prisma.js";
@@ -93,22 +94,35 @@ class AdminCouponsService {
 
   async create(dto: SaveCouponDto) {
     await this.assertCodeFree(dto.code);
-    return toCoupon(await prisma.coupon.create({ data: toData(dto), select: couponSelect }));
+    const coupon = toCoupon(await prisma.coupon.create({ data: toData(dto), select: couponSelect }));
+    await audit(prisma, { action: "coupon.created", entityType: "coupon", entityId: coupon.id, summary: `Tạo mã giảm giá ${coupon.code}` });
+    return coupon;
   }
 
   async update(publicId: string, dto: SaveCouponDto) {
-    const current = await prisma.coupon.findUnique({ where: { publicId }, select: { code: true, usedCount: true } });
+    const current = await prisma.coupon.findUnique({ where: { publicId }, select: couponSelect });
     if (!current) throw AppError.notFound(Messages.COUPON_NOT_FOUND);
     if (current.code !== dto.code) {
       if (current.usedCount > 0) throw AppError.badRequest(Messages.COUPON_CODE_LOCKED);
       await this.assertCodeFree(dto.code);
     }
-    return toCoupon(await prisma.coupon.update({ where: { publicId }, data: toData(dto), select: couponSelect }));
+    const before = toCoupon(current);
+    const after = toCoupon(await prisma.coupon.update({ where: { publicId }, data: toData(dto), select: couponSelect }));
+    const changes = diff(before, after, ["code", "description", "type", "value", "minOrderValue", "maxDiscount", "usageLimit", "perUserLimit", "audience", "startsAt", "endsAt", "isActive"] as (keyof typeof before)[]);
+    if (changes) await audit(prisma, { action: "coupon.updated", entityType: "coupon", entityId: publicId, summary: `Sửa mã giảm giá ${after.code}`, changes });
+    return after;
   }
 
   async setActive(publicId: string, isActive: boolean) {
     const { count } = await prisma.coupon.updateMany({ where: { publicId }, data: { isActive } });
     if (count === 0) throw AppError.notFound(Messages.COUPON_NOT_FOUND);
+    const { code } = await prisma.coupon.findUniqueOrThrow({ where: { publicId }, select: { code: true } });
+    await audit(prisma, {
+      action: isActive ? "coupon.enabled" : "coupon.disabled",
+      entityType: "coupon",
+      entityId: publicId,
+      summary: `${isActive ? "Bật" : "Tắt"} mã giảm giá ${code}`,
+    });
   }
 
   private async assertCodeFree(code: string) {

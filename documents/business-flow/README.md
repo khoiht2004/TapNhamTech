@@ -1,7 +1,7 @@
 # Business Flow — Tạp Nham Tech
 
 Tài liệu mô tả các luồng nghiệp vụ chính của dự án và kế hoạch kiểm tra, rà soát từng luồng.
-Cập nhật: 2026-12-25. Nguồn: code hiện tại của `backend/src/modules` và `frontend/src/app`.
+Cập nhật: 2026-12-29. Nguồn: code hiện tại của `backend/src/modules` và `frontend/src/app`.
 
 > Sơ đồ viết bằng Mermaid. Xem trong VS Code bằng extension **Markdown Preview Mermaid Support** (`bierner.markdown-mermaid`), rồi bấm `Ctrl+Shift+V`. GitHub hiển thị được trực tiếp.
 
@@ -10,8 +10,8 @@ Cập nhật: 2026-12-25. Nguồn: code hiện tại của `backend/src/modules`
 |---|---|---|
 | Khách vãng lai | Chưa đăng nhập | Xem sản phẩm, danh mục, tìm kiếm, xem cửa hàng |
 | Khách hàng (`CUSTOMER`) | Đã đăng ký và xác thực email | Giỏ hàng, đặt hàng, hủy đơn chờ, sổ địa chỉ, ví mã giảm giá, hồ sơ |
-| Nhân viên (`STAFF`) | Tài khoản nội bộ | Khu admin: đơn hàng, sản phẩm, danh mục, thương hiệu, flash sale, coupon, tra cứu nhanh |
-| Quản trị (`ADMIN`) | Toàn quyền | Như nhân viên, cộng thêm quản lý người dùng, thông tin cửa hàng, chi nhánh |
+| Nhân viên (`STAFF`) | Tài khoản nội bộ | Khu admin: chuông thông báo, đơn hàng, sản phẩm, danh mục, thương hiệu, flash sale, coupon, tra cứu nhanh |
+| Quản trị (`ADMIN`) | Toàn quyền | Như nhân viên, cộng thêm quản lý người dùng, thông tin cửa hàng, chi nhánh, hàng đợi job, nhật ký thao tác |
 
 ## Danh sách luồng
 | # | Luồng | File |
@@ -25,7 +25,8 @@ Cập nhật: 2026-12-25. Nguồn: code hiện tại của `backend/src/modules`
 | BF-07 | Khuyến mãi: mã giảm giá và flash sale | [07-khuyen-mai.md](07-khuyen-mai.md) |
 | BF-08 | Quản trị catalog: sản phẩm, danh mục, thương hiệu, ảnh | [08-quan-tri-catalog.md](08-quan-tri-catalog.md) |
 | BF-09 | Hồ sơ, sổ địa chỉ, người dùng, cửa hàng | [09-nguoi-dung-cua-hang.md](09-nguoi-dung-cua-hang.md) |
-| BF-10 | Tác vụ nền: gửi mail, dọn dữ liệu định kỳ | [10-tac-vu-nen.md](10-tac-vu-nen.md) |
+| BF-10 | Tác vụ nền: gửi mail, thử lại tự động, quản lý queue, dọn dữ liệu | [10-tac-vu-nen.md](10-tac-vu-nen.md) |
+| BF-11 | Thông báo admin (chuông) và nhật ký thao tác | [11-thong-bao-audit.md](11-thong-bao-audit.md) |
 
 Kế hoạch kiểm tra và rà soát tổng: [00-ke-hoach-ra-soat.md](00-ke-hoach-ra-soat.md).
 
@@ -47,6 +48,9 @@ flowchart LR
   S -->|BF-07| W
   S -->|BF-09| U[Người dùng & cửa hàng]
   A -.->|BF-10| M[Hàng đợi gửi mail]
+  AD -.->|BF-10| M
+  O -.->|BF-11| N[Chuông admin]
+  S -.->|BF-11| L[Nhật ký thao tác]
 ```
 
 ## Quy ước chung (áp dụng mọi luồng)

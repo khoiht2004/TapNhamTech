@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import { Messages } from "@src/constants/index.js";
 import { AppError } from "@src/errors/app-error.js";
 import { authService } from "@src/modules/auth/auth.service.js";
+import { setRequestUser } from "../request/request-context.js";
 
 export function getBearerToken(req: Request) {
   const header = req.headers.authorization;
@@ -40,6 +41,7 @@ export async function authRequired(
   if (!user) throw AppError.unauthorized(Messages.USER_NOT_FOUND);
 
   req.auth = { user, accessToken, payload };
+  setRequestUser(user.id);
   next();
 }
 

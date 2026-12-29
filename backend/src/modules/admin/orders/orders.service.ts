@@ -1,4 +1,6 @@
 import type { DeliveryMethod, OrderStatus, Prisma } from "@generated/prisma/client.js";
+import { queueService } from "@src/jobs/queue.service.js";
+import { audit } from "@src/modules/audit/audit.js";
 import { Messages } from "@src/constants/index.js";
 import { AppError } from "@src/errors/app-error.js";
 import { prisma } from "@src/lib/prisma.js";
@@ -200,6 +202,7 @@ class AdminOrdersService {
         where: { publicId },
         select: {
           id: true,
+          code: true,
           status: true,
           deliveryMethod: true,
           items: { select: { variantId: true, productName: true, variantName: true, quantity: true } },
@@ -278,6 +281,24 @@ class AdminOrdersService {
           changedById: adminId,
         },
       });
+
+      await audit(tx, {
+        actorId: adminId,
+        action: "order.status_changed",
+        entityType: "order",
+        entityId: publicId,
+        summary: `Đơn #${order.code}: ${note}`,
+        changes: {
+          status: [order.status, status],
+          ...(confirmedStore && { fulfilledStore: [null, confirmedStore.name] }),
+          ...(reason && { reason: [null, reason] }),
+        },
+      });
+
+      // Job tạo cùng transaction: đổi trạng thái lỗi thì không gửi mail
+      if (status === "SHIPPING" || status === "DELIVERED") {
+        await queueService.push("sendOrderStatusEmail", { orderId: publicId, status }, 0, tx);
+      }
     });
     return this.detail(publicId);
   }

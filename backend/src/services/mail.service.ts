@@ -48,6 +48,48 @@ class MailService implements IMailer {
       subject: "Mật khẩu của bạn đã được thay đổi",
     });
   }
+
+  sendOrderStatusEmail(data: {
+    email: string;
+    name: string | null;
+    code: string;
+    status: "SHIPPING" | "DELIVERED";
+    deliveryMethod: "HOME" | "STORE";
+    total: string;
+    items: { name: string; quantity: number }[];
+  }) {
+    const subject =
+      data.status === "SHIPPING"
+        ? `Đơn hàng #${data.code} đang được giao`
+        : data.deliveryMethod === "STORE"
+          ? `Đơn hàng #${data.code} đã được nhận tại cửa hàng`
+          : `Đơn hàng #${data.code} đã giao thành công`;
+    return this.send({
+      template: "order/orderStatusEmail",
+      templateData: { ...data, ordersUrl: `${env.CLIENT_URL}/profile/orders` },
+      to: data.email,
+      subject,
+    });
+  }
+
+  sendJobFailedEmail(data: {
+    email: string;
+    publicId: string;
+    type: string;
+    attempts: number;
+    error: string;
+  }) {
+    return this.send({
+      template: "system/jobFailedEmail",
+      templateData: {
+        ...data,
+        queuesUrl: `${env.CLIENT_URL}/admin/queues?status=failed`,
+        failedAt: nowVN(),
+      },
+      to: data.email,
+      subject: `Job ${data.type} lỗi sau ${data.attempts} lần thử`,
+    });
+  }
 }
 
 export const mailService = new MailService();

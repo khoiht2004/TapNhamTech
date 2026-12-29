@@ -1,25 +1,37 @@
+import { alertJobFailed } from "@src/jobs/alert-job-failed.js";
 import { isJobType, jobRegistry } from "@src/jobs/registry.js";
 import { queueService } from "@src/jobs/queue.service.js";
-import { JobStatus, type JobType } from "@src/types/job.js";
+import { JobStatus, MAX_ATTEMPTS } from "@src/types/job.js";
 import { sleep } from "@src/utils/sleep.js";
 
 const POLL_INTERVAL_MS = 3000;
 let running = true;
 
-async function processJob(id: number, type: string, rawPayload: string) {
+type ClaimedJob = { id: number; publicId: string; type: string; payload: string; attempts: number };
+
+async function processJob({ id, publicId, type, payload, attempts }: ClaimedJob) {
   try {
     if (!isJobType(type)) throw new Error(`Unknown job type: ${type}`);
 
-    console.log(`[worker] Job #${id} ${type} processing`);
+    console.log(`[worker] Job #${id} ${type} processing (lần ${attempts}/${MAX_ATTEMPTS})`);
     const handler = jobRegistry[type] as (p: unknown) => Promise<void>;
-    await handler(JSON.parse(rawPayload) as unknown);
+    await handler(JSON.parse(payload) as unknown);
 
     await queueService.updateStatus(id, JobStatus.COMPLETED);
     console.log(`[worker] Job #${id} ${type} completed`);
   } catch (error) {
-    console.error(`[worker] Job #${id} ${type} failed`, error);
-    const info = JSON.stringify({ message: String(error) });
-    await queueService.updateStatus(id, JobStatus.FAILED, info);
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`[worker] Job #${id} ${type} failed (lần ${attempts})`, error);
+    const info = JSON.stringify({ message, attempt: attempts, at: new Date().toISOString() });
+    // Loại job không tồn tại thì thử lại cũng vô ích
+    const outcome = isJobType(type)
+      ? await queueService.markAttemptFailed(id, attempts, info)
+      : (await queueService.updateStatus(id, JobStatus.FAILED, info), "failed" as const);
+    if (outcome === "failed") {
+      await alertJobFailed({ publicId, type, attempts, error: message.slice(0, 400) }).catch((e: unknown) =>
+        console.error("[worker] alert failed", e),
+      );
+    }
   }
 }
 
@@ -29,7 +41,7 @@ async function main() {
     try {
       const job = await queueService.claimNextJob();
       if (job) {
-        await processJob(job.id, job.type as JobType, job.payload);
+        await processJob(job);
         continue; // còn job thì xử lý tiếp luôn, không chờ
       }
     } catch (error) {
@@ -38,7 +50,6 @@ async function main() {
     await sleep(POLL_INTERVAL_MS);
   }
 }
-
 // Dừng êm: xử lý xong job hiện tại rồi mới thoát
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => {

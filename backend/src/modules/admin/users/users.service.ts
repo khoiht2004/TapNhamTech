@@ -1,4 +1,5 @@
 import bcrypt from "bcrypt";
+import { audit } from "@src/modules/audit/audit.js";
 import type { Prisma, Role } from "@generated/prisma/client.js";
 import { BCRYPT_SALT_ROUNDS, Messages } from "@src/constants/index.js";
 import { AppError } from "@src/errors/app-error.js";
@@ -85,7 +86,7 @@ class AdminUsersService {
   async create({ email, password, name, phone, role }: CreateUserDto) {
     if ((await prisma.user.count({ where: { email } })) > 0) throw AppError.conflict(Messages.EMAIL_EXISTS);
     await userService.assertPhoneAvailable(phone);
-    await prisma.user.create({
+    const created = await prisma.user.create({
       data: {
         email,
         role,
@@ -93,6 +94,13 @@ class AdminUsersService {
         password: await bcrypt.hash(password, BCRYPT_SALT_ROUNDS),
         profile: { create: { fullName: name, phone } },
       },
+      select: { publicId: true },
+    });
+    await audit(prisma, {
+      action: "user.created",
+      entityType: "user",
+      entityId: created.publicId,
+      summary: `Tạo tài khoản ${email} (${role})`,
     });
   }
 
@@ -101,9 +109,22 @@ class AdminUsersService {
     if (user.id === adminId && role !== user.role) throw AppError.badRequest(Messages.SELF_UPDATE_FORBIDDEN);
     await userService.assertPhoneAvailable(phone, user.id);
     const profile = { fullName: name, phone };
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { role, profile: { upsert: { create: profile, update: profile } } },
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: user.id },
+        data: { role, profile: { upsert: { create: profile, update: profile } } },
+      });
+      // Chỉ đổi quyền mới cần ghi: sửa tên/số điện thoại không phải hành vi nhạy cảm
+      if (role !== user.role) {
+        await audit(tx, {
+          actorId: adminId,
+          action: "user.role_changed",
+          entityType: "user",
+          entityId: publicId,
+          summary: `Đổi quyền ${user.email}: ${user.role} → ${role}`,
+          changes: { role: [user.role, role] },
+        });
+      }
     });
   }
 
@@ -114,11 +135,18 @@ class AdminUsersService {
     await prisma.$transaction(async (tx) => {
       await tx.user.update({ where: { id: user.id }, data: { isActive } });
       if (!isActive) await tx.refreshToken.deleteMany({ where: { userId: user.id } });
+      await audit(tx, {
+        actorId: adminId,
+        action: isActive ? "user.unlocked" : "user.locked",
+        entityType: "user",
+        entityId: publicId,
+        summary: `${isActive ? "Mở khóa" : "Khóa"} tài khoản ${user.email}`,
+      });
     });
   }
 
   private async find(publicId: string) {
-    const user = await prisma.user.findUnique({ where: { publicId }, select: { id: true, role: true } });
+    const user = await prisma.user.findUnique({ where: { publicId }, select: { id: true, role: true, email: true } });
     if (!user) throw AppError.notFound(Messages.USER_NOT_FOUND);
     return user;
   }

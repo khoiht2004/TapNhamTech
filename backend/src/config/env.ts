@@ -21,6 +21,9 @@ const envSchema = z.object({
     ),
 
   // Database
+  /** Địa chỉ web khách hàng, dùng cho link trong email */
+  CLIENT_URL: z.url().default("http://localhost:3000"),
+
   DB_HOST: z.string().default("localhost"),
   DB_PORT: z.coerce.number().int().positive().default(3306),
   DB_USER: z.string().min(1),
