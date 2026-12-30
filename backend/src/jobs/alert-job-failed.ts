@@ -1,4 +1,5 @@
 import { prisma } from "@src/lib/prisma.js";
+import { ACCOUNT_WHERE } from "@src/modules/user/account-type.js";
 import { notificationService } from "@src/modules/notification/notification.service.js";
 import { mailService } from "@src/services/mail.service.js";
 
@@ -12,7 +13,7 @@ export async function alertJobFailed(job: FailedJob) {
   await notificationService.jobFailed(prisma, job);
 
   const admins = await prisma.user.findMany({
-    where: { role: "ADMIN", isActive: true },
+    where: { ...ACCOUNT_WHERE.ADMIN, isActive: true },
     select: { email: true },
   });
   for (const { email } of admins) {

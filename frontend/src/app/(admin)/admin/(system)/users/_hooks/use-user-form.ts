@@ -17,12 +17,15 @@ export function useUserForm(user: AdminUser | null, onSaved: () => void) {
       name: user?.name ?? "",
       email: user?.email ?? "",
       phone: user?.phone ?? "",
-      role: user?.role ?? "STAFF",
+      roleIds: user?.roles.map((r) => r.id) ?? [],
+      storeIds: user?.stores.map((s) => s.id) ?? [],
       password: "",
     },
   });
 
-  const onSubmit = form.handleSubmit(async ({ email, password, ...body }) => {
+  const onSubmit = form.handleSubmit(async ({ email, password, ...values }) => {
+    // Khách hàng (không vai trò) không thuộc chi nhánh nào
+    const body = { ...values, storeIds: values.roleIds.length ? values.storeIds : [] };
     try {
       if (user) await update({ id: user.id, body }).unwrap();
       else await create({ ...body, email, password }).unwrap();

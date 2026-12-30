@@ -119,6 +119,15 @@ export const saveProductSchema = z
     "Sản phẩm đang bán cần ít nhất 1 phiên bản đang bán",
   );
 
+/** Chỉ sửa tồn kho (quyền stock.adjust, không cần product.edit) */
+export const adjustStockSchema = z.object({
+  variants: z
+    .array(z.object({ id: z.string().min(1), inventories: z.array(storeInventorySchema).min(1) }))
+    .min(1, "Không có thay đổi tồn kho")
+    .max(50),
+  stockNote: z.string().trim().max(255, "Lý do điều chỉnh tối đa 255 ký tự").optional(),
+});
+
 export const setProductStatusSchema = z.object({
   status: z.enum(PRODUCT_STATUSES, { error: "Trạng thái không hợp lệ" }),
 });
@@ -133,4 +142,5 @@ export const listStockMovementsQuerySchema = z.object({
 export type ListStockMovementsQuery = z.infer<typeof listStockMovementsQuerySchema>;
 export type ListAdminProductsQuery = z.infer<typeof listAdminProductsQuerySchema>;
 export type SaveProductDto = z.infer<typeof saveProductSchema>;
+export type AdjustStockDto = z.infer<typeof adjustStockSchema>;
 export type SetProductStatusDto = z.infer<typeof setProductStatusSchema>;

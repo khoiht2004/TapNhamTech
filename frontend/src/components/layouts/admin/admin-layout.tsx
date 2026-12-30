@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { PrivateGuard } from "@/components/guards/private-guard";
+import { PermissionGuard } from "@/components/guards/permission-guard";
 import { RoleGuard } from "@/components/guards/role-guard";
 import { AdminSidebar } from "./admin-sidebar";
 
-/** Khung trang quản trị: thanh bên cố định + nội dung. Chỉ ADMIN và STAFF vào được */
+/** Khung trang quản trị: thanh bên cố định + nội dung. Chỉ ADMIN và STAFF vào được, từng trang theo quyền */
 export function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <PrivateGuard>
@@ -16,7 +17,9 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         </a>
         <div className="flex min-h-svh">
           <AdminSidebar />
-          <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <PermissionGuard>{children}</PermissionGuard>
+          </div>
         </div>
       </RoleGuard>
     </PrivateGuard>

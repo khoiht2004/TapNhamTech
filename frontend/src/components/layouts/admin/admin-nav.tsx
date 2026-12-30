@@ -6,7 +6,7 @@ import { ComingSoonTag } from "@/components/admin/coming-soon-notice";
 import { BrandLogo } from "@/components/common/brand-logo";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Button } from "@/components/ui/button";
-import { ROLE_LABEL } from "@/config/admin-status";
+import { ACCOUNT_TYPE_LABEL } from "@/config/admin-status";
 import { routes } from "@/config/routes";
 import { useAdminNav } from "@/hooks/use-admin-nav";
 import { useLogout } from "@/hooks/use-logout";
@@ -108,7 +108,9 @@ export function AdminNav({
               <span className="typo-title-sm text-on-surface truncate">
                 {user.name ?? user.email}
               </span>
-              <span className="text-on-surface-variant text-xs">{ROLE_LABEL[user.role]}</span>
+              <span className="text-on-surface-variant text-xs">
+                {ACCOUNT_TYPE_LABEL[user.accountType]}
+              </span>
             </div>
             <Button
               variant="ghost"

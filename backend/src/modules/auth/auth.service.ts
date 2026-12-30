@@ -13,7 +13,9 @@ import { AppError } from "@src/errors/app-error.js";
 import { queueService } from "@src/jobs/queue.service.js";
 import { prisma } from "@src/lib/prisma.js";
 import { userService } from "@src/modules/user/user.service.js";
+import { accountTypeOf, accountTypeOfUser, accountTypeSelect } from "@src/modules/user/account-type.js";
 import type { AuthUser } from "@src/types/auth.js";
+import { ALL_PERMISSIONS, isPermission, type Permission } from "@src/constants/permissions.js";
 import type { AccessTokenPayload } from "@src/types/jwt.js";
 import { generateKey, generateOtp } from "@src/utils/crypto.js";
 import type {
@@ -84,18 +86,30 @@ class AuthService {
         id: true,
         publicId: true,
         email: true,
-        role: true,
         isVerified: true,
         profile: {
           select: { fullName: true, phone: true, avatarUrl: true, birthday: true, gender: true },
         },
+        roles: { select: { role: { select: { isSystem: true, permissions: { select: { permission: true } } } } } },
+        stores: { select: { store: { select: { id: true, publicId: true, name: true } } } },
       },
     });
     if (!user) return null;
 
-    const { profile, ...rest } = user;
+    const { profile, roles, stores, ...rest } = user;
+    const accountType = accountTypeOf(roles.map((r) => r.role));
+    let permissions: Permission[] = [];
+    if (accountType === "ADMIN") permissions = [...ALL_PERMISSIONS];
+    else if (accountType === "STAFF") {
+      const keys = new Set(roles.flatMap((r) => r.role.permissions.map((p) => p.permission)));
+      // Bỏ quyền đã gỡ khỏi code nhưng còn sót trong DB
+      permissions = [...keys].filter(isPermission);
+    }
     return {
       ...rest,
+      accountType,
+      permissions,
+      stores: accountType === "USER" ? [] : stores.map((s) => s.store),
       name: profile?.fullName ?? null,
       phone: profile?.phone ?? null,
       avatarUrl: profile?.avatarUrl ?? null,
@@ -136,8 +150,8 @@ class AuthService {
         email: true,
         password: true,
         isVerified: true,
-        role: true,
         isActive: true,
+        ...accountTypeSelect,
       },
     });
 
@@ -145,7 +159,8 @@ class AuthService {
     const isMatch = user
       ? await bcrypt.compare(password, user.password)
       : false;
-    const isStaff = user?.role === "ADMIN" || user?.role === "STAFF";
+    const accountType = user ? accountTypeOfUser(user) : "USER";
+    const isStaff = accountType !== "USER";
     if (!user || !isMatch || !user.isActive) {
       // Chỉ ghi đăng nhập sai vào tài khoản quản trị (khách hàng không ghi)
       if (user && isStaff) {
@@ -168,13 +183,13 @@ class AuthService {
         action: "auth.admin_login",
         entityType: "user",
         entityId: user.publicId,
-        summary: `${user.email} đăng nhập (${user.role})`,
+        summary: `${user.email} đăng nhập (${accountType})`,
       });
     }
     return {
       id: user.publicId,
       email: user.email,
-      role: user.role,
+      accountType,
       ...tokens,
     };
   }
@@ -282,7 +297,7 @@ class AuthService {
       prisma.refreshToken.deleteMany({ where: { userId: user.id } }),
     ]);
     const tokens = await this.issueTokens(user);
-    if (user.role === "ADMIN" || user.role === "STAFF") {
+    if (user.accountType !== "USER") {
       await audit(prisma, {
         actorId: user.id,
         action: "auth.password_changed",

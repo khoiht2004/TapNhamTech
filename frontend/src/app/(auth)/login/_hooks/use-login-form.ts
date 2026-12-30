@@ -27,7 +27,7 @@ export function useLoginForm() {
       // Bỏ user cũ trong cache, lấy lại /auth/me bằng token mới
       dispatch(authService.util.invalidateTags(["User"]));
       toast.success("Đăng nhập thành công");
-      router.replace(getRedirectPath(data.role));
+      router.replace(getRedirectPath(data.accountType));
     } catch (error) {
       toast.error(getErrorMessage(error, "Đăng nhập thất bại"));
       // Tài khoản chưa xác thực email → sang trang nhập OTP

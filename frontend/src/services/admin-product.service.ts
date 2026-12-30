@@ -1,5 +1,6 @@
 import { apiSlice } from "@/store/api-slice";
 import type {
+  AdjustStockBody,
   AdminBrand,
   AdminCategory,
   AdminCoupon,
@@ -42,7 +43,10 @@ export const adminProductService = apiSlice.injectEndpoints({
       providesTags: ["AdminProduct"],
     }),
     getStockMovements: builder.query<Paginated<StockMovement>, StockMovementParams>({
-      query: ({ productId, ...params }) => ({ url: `/admin/products/${encodeURIComponent(productId)}/stock-movements`, params }),
+      query: ({ productId, ...params }) => ({
+        url: `/admin/products/${encodeURIComponent(productId)}/stock-movements`,
+        params,
+      }),
       transformResponse: unwrapData<Paginated<StockMovement>>,
       providesTags: ["AdminProduct"],
     }),
@@ -53,12 +57,18 @@ export const adminProductService = apiSlice.injectEndpoints({
     }),
     saveBrand: builder.mutation<AdminBrand[], { id: string | null; body: BrandBody }>({
       query: ({ id, body }) =>
-        id ? { url: `/admin/brands/${id}`, method: "PUT", body } : { url: "/admin/brands", method: "POST", body },
+        id
+          ? { url: `/admin/brands/${id}`, method: "PUT", body }
+          : { url: "/admin/brands", method: "POST", body },
       transformResponse: unwrapData<AdminBrand[]>,
       invalidatesTags: ["AdminBrand", "AdminProduct", "Catalog"],
     }),
     setBrandActive: builder.mutation<AdminBrand[], { id: string; isActive: boolean }>({
-      query: ({ id, isActive }) => ({ url: `/admin/brands/${id}/active`, method: "PATCH", body: { isActive } }),
+      query: ({ id, isActive }) => ({
+        url: `/admin/brands/${id}/active`,
+        method: "PATCH",
+        body: { isActive },
+      }),
       transformResponse: unwrapData<AdminBrand[]>,
       invalidatesTags: ["AdminBrand", "Catalog"],
     }),
@@ -87,8 +97,19 @@ export const adminProductService = apiSlice.injectEndpoints({
       transformResponse: unwrapData<AdminProductDetail>,
       invalidatesTags: ["AdminProduct", "AdminCategory", "FlashSale", "Catalog"],
     }),
+    adjustProductStock: builder.mutation<AdminProductDetail, { id: string; body: AdjustStockBody }>(
+      {
+        query: ({ id, body }) => ({ url: `/admin/products/${id}/stock`, method: "PATCH", body }),
+        transformResponse: unwrapData<AdminProductDetail>,
+        invalidatesTags: ["AdminProduct", "Catalog"],
+      },
+    ),
     setProductStatus: builder.mutation<null, { id: string; status: ProductStatus }>({
-      query: ({ id, status }) => ({ url: `/admin/products/${id}/status`, method: "PATCH", body: { status } }),
+      query: ({ id, status }) => ({
+        url: `/admin/products/${id}/status`,
+        method: "PATCH",
+        body: { status },
+      }),
       transformResponse: unwrapData<null>,
       invalidatesTags: ["AdminProduct", "FlashSale", "Catalog"],
     }),
@@ -120,7 +141,11 @@ export const adminProductService = apiSlice.injectEndpoints({
       invalidatesTags: ["AdminCategory", "AdminProduct", "Catalog"],
     }),
     setCategoryActive: builder.mutation<AdminCategory[], { id: string; isActive: boolean }>({
-      query: ({ id, isActive }) => ({ url: `/admin/categories/${id}/active`, method: "PATCH", body: { isActive } }),
+      query: ({ id, isActive }) => ({
+        url: `/admin/categories/${id}/active`,
+        method: "PATCH",
+        body: { isActive },
+      }),
       transformResponse: unwrapData<AdminCategory[]>,
       invalidatesTags: ["AdminCategory", "Catalog"],
     }),
@@ -139,16 +164,30 @@ export const adminProductService = apiSlice.injectEndpoints({
       invalidatesTags: ["FlashSale", "Catalog"],
     }),
     setFlashSaleActive: builder.mutation<FlashSale, { id: string; isActive: boolean }>({
-      query: ({ id, isActive }) => ({ url: `/admin/flash-sales/${id}/active`, method: "PATCH", body: { isActive } }),
+      query: ({ id, isActive }) => ({
+        url: `/admin/flash-sales/${id}/active`,
+        method: "PATCH",
+        body: { isActive },
+      }),
       transformResponse: unwrapData<FlashSale>,
       invalidatesTags: ["FlashSale", "Catalog"],
     }),
-    addFlashSaleItem: builder.mutation<FlashSale, { saleId: string; body: FlashSaleItemBody & { variantId: string } }>({
-      query: ({ saleId, body }) => ({ url: `/admin/flash-sales/${saleId}/items`, method: "POST", body }),
+    addFlashSaleItem: builder.mutation<
+      FlashSale,
+      { saleId: string; body: FlashSaleItemBody & { variantId: string } }
+    >({
+      query: ({ saleId, body }) => ({
+        url: `/admin/flash-sales/${saleId}/items`,
+        method: "POST",
+        body,
+      }),
       transformResponse: unwrapData<FlashSale>,
       invalidatesTags: ["FlashSale", "Catalog"],
     }),
-    updateFlashSaleItem: builder.mutation<FlashSale, { saleId: string; itemId: string; body: FlashSaleItemBody }>({
+    updateFlashSaleItem: builder.mutation<
+      FlashSale,
+      { saleId: string; itemId: string; body: FlashSaleItemBody }
+    >({
       query: ({ saleId, itemId, body }) => ({
         url: `/admin/flash-sales/${saleId}/items/${itemId}`,
         method: "PUT",
@@ -158,7 +197,10 @@ export const adminProductService = apiSlice.injectEndpoints({
       invalidatesTags: ["FlashSale", "Catalog"],
     }),
     removeFlashSaleItem: builder.mutation<FlashSale, { saleId: string; itemId: string }>({
-      query: ({ saleId, itemId }) => ({ url: `/admin/flash-sales/${saleId}/items/${itemId}`, method: "DELETE" }),
+      query: ({ saleId, itemId }) => ({
+        url: `/admin/flash-sales/${saleId}/items/${itemId}`,
+        method: "DELETE",
+      }),
       transformResponse: unwrapData<FlashSale>,
       invalidatesTags: ["FlashSale", "Catalog"],
     }),
@@ -170,12 +212,18 @@ export const adminProductService = apiSlice.injectEndpoints({
     }),
     saveCoupon: builder.mutation<AdminCoupon, { id: string | null; body: SaveCouponBody }>({
       query: ({ id, body }) =>
-        id ? { url: `/admin/coupons/${id}`, method: "PUT", body } : { url: "/admin/coupons", method: "POST", body },
+        id
+          ? { url: `/admin/coupons/${id}`, method: "PUT", body }
+          : { url: "/admin/coupons", method: "POST", body },
       transformResponse: unwrapData<AdminCoupon>,
       invalidatesTags: ["AdminCoupon"],
     }),
     setCouponActive: builder.mutation<null, { id: string; isActive: boolean }>({
-      query: ({ id, isActive }) => ({ url: `/admin/coupons/${id}/active`, method: "PATCH", body: { isActive } }),
+      query: ({ id, isActive }) => ({
+        url: `/admin/coupons/${id}/active`,
+        method: "PATCH",
+        body: { isActive },
+      }),
       transformResponse: unwrapData<null>,
       invalidatesTags: ["AdminCoupon"],
     }),
@@ -194,6 +242,7 @@ export const {
   useQuickLookupProductsQuery,
   useCreateProductMutation,
   useUpdateProductMutation,
+  useAdjustProductStockMutation,
   useSetProductStatusMutation,
   useUploadAdminImageMutation,
   useGetAdminCategoriesQuery,

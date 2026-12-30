@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from "express";
+import { accountTypeOfUser, accountTypeSelect } from "@src/modules/user/account-type.js";
 import { z } from "zod";
 import type { Prisma } from "@generated/prisma/client.js";
 import { HttpStatus } from "@src/constants/index.js";
@@ -38,7 +39,7 @@ router.get("/", async (req: Request, res: Response) => {
       skip: (page - 1) * limit,
       take: limit,
       include: {
-        user: { select: { publicId: true, email: true, role: true, profile: { select: { fullName: true } } } },
+        user: { select: { publicId: true, email: true, ...accountTypeSelect, profile: { select: { fullName: true } } } },
       },
     }),
     prisma.auditLog.count({ where }),
@@ -57,7 +58,7 @@ router.get("/", async (req: Request, res: Response) => {
       user: l.user && {
         id: l.user.publicId,
         email: l.user.email,
-        role: l.user.role,
+        accountType: accountTypeOfUser(l.user),
         name: l.user.profile?.fullName ?? null,
       },
     })),

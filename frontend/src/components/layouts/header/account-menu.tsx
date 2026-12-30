@@ -19,7 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ROLE_LABEL } from "@/config/admin-status";
+import { ACCOUNT_TYPE_LABEL } from "@/config/admin-status";
 import { ACCOUNT_MENU_LINKS, type AccountMenuLink } from "@/config/account-menu";
 import { routes } from "@/config/routes";
 import { useCurrentUser } from "@/hooks/use-current-user";
@@ -48,7 +48,7 @@ export function AccountMenu() {
   }
 
   const displayName = user.name ?? user.email;
-  const isStaff = user.role === "ADMIN" || user.role === "STAFF";
+  const isStaff = user.accountType === "ADMIN" || user.accountType === "STAFF";
 
   return (
     <DropdownMenu>
@@ -85,7 +85,7 @@ export function AccountMenu() {
                     <span className="typo-label-lg">Trang quản trị</span>
                   </span>
                   <span className="bg-secondary-container text-on-secondary-container rounded-sm px-2 py-0.5 text-[11px] font-medium">
-                    {ROLE_LABEL[user.role]}
+                    {ACCOUNT_TYPE_LABEL[user.accountType]}
                   </span>
                 </Link>
               </DropdownMenuItem>

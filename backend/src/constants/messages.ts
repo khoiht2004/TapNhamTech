@@ -68,7 +68,16 @@ export const Messages = {
   COUPON_CODE_EXISTS: "Mã coupon đã tồn tại",
   COUPON_CODE_LOCKED: "Mã đã có người dùng, không đổi được tên mã",
   STORE_NOT_FOUND: "Không tìm thấy cửa hàng",
-  SELF_UPDATE_FORBIDDEN: "Không thể tự khóa hoặc tự đổi vai trò của chính mình",
+  STOCK_ADJUST_FORBIDDEN: "Bạn không có quyền sửa tồn kho",
+  STOCK_STORE_FORBIDDEN: "Bạn chỉ được sửa tồn kho chi nhánh của mình",
+  ROLE_NOT_FOUND: "Không tìm thấy vai trò",
+  ROLE_NAME_EXISTS: "Tên vai trò đã tồn tại",
+  SYSTEM_ROLE_LOCKED: "Vai trò hệ thống không sửa được",
+  BRANCH_NOT_FOUND: "Chi nhánh không tồn tại",
+  ADMIN_ONLY_ACTION: "Chỉ tài khoản Quản trị mới được thao tác với tài khoản Quản trị",
+  LAST_ADMIN: "Phải còn ít nhất 1 tài khoản Quản trị đang hoạt động",
+  PERMISSION_NOT_OWNED: "Không thể cấp quyền mà chính bạn không có",
+  SELF_UPDATE_FORBIDDEN: "Không thể tự khóa hoặc tự đổi vai trò, chi nhánh của chính mình",
 
   // Success
   REGISTER_SUCCESS: "Đăng ký thành công, vui lòng xác thực email",

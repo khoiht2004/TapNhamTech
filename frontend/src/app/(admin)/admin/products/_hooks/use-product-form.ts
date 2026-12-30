@@ -8,13 +8,19 @@ import {
   useCreateProductMutation,
   useGetAdminBrandsQuery,
   useGetAdminCategoriesQuery,
+  useAdjustProductStockMutation,
   useUpdateProductMutation,
 } from "@/services/admin-product.service";
+import { useCan } from "@/hooks/use-can";
 import { useGetStoreInfoQuery } from "@/services/store.service";
 import { KEEP_FIELDS } from "@/lib/form";
 import { getErrorMessage } from "@/services/base-query";
-import type { AdminProductDetail, SaveProductBody } from "@/types";
-import { productSchema, type ProductFormInput, type ProductFormOutput } from "@/validations/admin.schema";
+import type { AdjustStockBody, AdminProductDetail, SaveProductBody } from "@/types";
+import {
+  productSchema,
+  type ProductFormInput,
+  type ProductFormOutput,
+} from "@/validations/admin.schema";
 import { toCategoryTree } from "./use-categories";
 
 /** Radix Select không nhận giá trị rỗng */
@@ -35,7 +41,12 @@ function toFormValues(
   product: AdminProductDetail | null,
   stores: { id: string; name: string }[] = [],
 ): ProductFormInput {
-  const emptyInventories = stores.map((s) => ({ storeId: s.id, storeName: s.name, stock: 0, loadedStock: 0 }));
+  const emptyInventories = stores.map((s) => ({
+    storeId: s.id,
+    storeName: s.name,
+    stock: 0,
+    loadedStock: 0,
+  }));
   if (!product) {
     return {
       name: "",
@@ -63,13 +74,21 @@ function toFormValues(
       ...v,
       variantId: id,
       loadedStock: v.stock,
-      inventories: inventories?.map((inv) => ({ ...inv, loadedStock: inv.stock })) ?? emptyInventories,
+      inventories:
+        inventories?.map((inv) => ({ ...inv, loadedStock: inv.stock })) ?? emptyInventories,
     })),
     stockNote: "",
   };
 }
 
-const toBody = ({ brandId, images, specs, variants, stockNote, ...rest }: ProductFormOutput): SaveProductBody => ({
+const toBody = ({
+  brandId,
+  images,
+  specs,
+  variants,
+  stockNote,
+  ...rest
+}: ProductFormOutput): SaveProductBody => ({
   ...rest,
   stockNote: stockNote || undefined,
   brandId: brandId === NO_BRAND ? null : brandId,
@@ -80,9 +99,33 @@ const toBody = ({ brandId, images, specs, variants, stockNote, ...rest }: Produc
     id: variantId || undefined,
     stock: inventories?.length ? inventories.reduce((sum, i) => sum + i.stock, 0) : stock,
     ...(inventories?.length && {
-      inventories: inventories.map(({ storeId, stock: s, loadedStock }) => ({ storeId, stock: s, loadedStock })),
+      inventories: inventories.map(({ storeId, stock: s, loadedStock }) => ({
+        storeId,
+        stock: s,
+        loadedStock,
+      })),
     }),
   })),
+});
+
+/** Chỉ các ô tồn kho đã đổi, cho người có stock.adjust nhưng không có product.edit */
+const toStockBody = ({ variants, stockNote }: ProductFormOutput): AdjustStockBody => ({
+  stockNote: stockNote || undefined,
+  variants: variants.flatMap(({ variantId, inventories }) => {
+    const changed = (inventories ?? []).filter((i) => i.stock !== i.loadedStock);
+    return variantId && changed.length
+      ? [
+          {
+            id: variantId,
+            inventories: changed.map(({ storeId, stock, loadedStock }) => ({
+              storeId,
+              stock,
+              loadedStock,
+            })),
+          },
+        ]
+      : [];
+  }),
 });
 
 /** product = null → thêm mới */
@@ -94,6 +137,12 @@ export function useProductForm(product: AdminProductDetail | null) {
   const stores = useMemo(() => storeInfo?.stores ?? [], [storeInfo?.stores]);
   const [create, { isLoading: isCreating }] = useCreateProductMutation();
   const [update, { isLoading: isUpdating }] = useUpdateProductMutation();
+  const [adjustStock, { isLoading: isAdjusting }] = useAdjustProductStockMutation();
+  const { can, ownsStore } = useCan();
+  const canEdit = can("product.edit");
+  /** Ô tồn kho của chi nhánh này có được sửa không */
+  const canEditStock = (storeId: string) =>
+    can("stock.adjust") && ownsStore(storeId, "stock.all_stores");
 
   const form = useForm<ProductFormInput, unknown, ProductFormOutput>({
     resolver: zodResolver(productSchema),
@@ -119,9 +168,23 @@ export function useProductForm(product: AdminProductDetail | null) {
   const onSubmit = form.handleSubmit(
     async (values) => {
       try {
-        if (product) {
+        if (product && !canEdit) {
+          const body = toStockBody(values);
+          if (body.variants.length === 0) {
+            toast.info("Chưa có thay đổi tồn kho nào");
+            return;
+          }
+          form.reset(
+            toFormValues(await adjustStock({ id: product.id, body }).unwrap(), stores),
+            KEEP_FIELDS,
+          );
+          toast.success("Đã lưu tồn kho");
+        } else if (product) {
           // Nạp lại form: phiên bản mới đã có id, tồn kho là số mới nhất
-          form.reset(toFormValues(await update({ id: product.id, body: toBody(values) }).unwrap(), stores), KEEP_FIELDS);
+          form.reset(
+            toFormValues(await update({ id: product.id, body: toBody(values) }).unwrap(), stores),
+            KEEP_FIELDS,
+          );
           toast.success("Đã lưu sản phẩm");
         } else {
           const created = await create(toBody(values)).unwrap();
@@ -144,14 +207,22 @@ export function useProductForm(product: AdminProductDetail | null) {
   return {
     form,
     onSubmit,
-    isSaving: isCreating || isUpdating,
+    isSaving: isCreating || isUpdating || isAdjusting,
+    canEdit,
+    canEditStock,
+    canAdjustStock: can("stock.adjust"),
     isSpecsOpen,
     setSpecsOpen,
     variants: variants.fields,
     addVariant: () =>
       variants.append({
         ...EMPTY_VARIANT,
-        inventories: stores.map((s) => ({ storeId: s.id, storeName: s.name, stock: 0, loadedStock: 0 })),
+        inventories: stores.map((s) => ({
+          storeId: s.id,
+          storeName: s.name,
+          stock: 0,
+          loadedStock: 0,
+        })),
       }),
     /** Chỉ bỏ được phiên bản chưa lưu. Phiên bản đã lưu thì tắt bán vì đơn cũ còn dùng */
     removeVariant: variants.remove,
@@ -161,7 +232,10 @@ export function useProductForm(product: AdminProductDetail | null) {
     ]),
     brandOptions: [
       { code: NO_BRAND, name: "Không có thương hiệu" },
-      ...(brands.data ?? []).map(({ id, name, isActive }) => ({ code: id, name: isActive ? name : `${name} (đang ẩn)` })),
+      ...(brands.data ?? []).map(({ id, name, isActive }) => ({
+        code: id,
+        name: isActive ? name : `${name} (đang ẩn)`,
+      })),
     ],
   };
 }

@@ -17,16 +17,16 @@ export async function roleCounts(_req: Request, res: Response) {
 }
 
 export async function create(req: Request<{}, {}, CreateUserDto>, res: Response) {
-  await adminUsersService.create(req.body);
+  await adminUsersService.create(getAuth(req).user, req.body);
   res.success(HttpStatus.CREATED, null);
 }
 
 export async function update(req: Request<IdParams, {}, UpdateUserDto>, res: Response) {
-  await adminUsersService.update(getAuth(req).user.id, req.params.id, req.body);
+  await adminUsersService.update(getAuth(req).user, req.params.id, req.body);
   res.success(HttpStatus.OK, null);
 }
 
 export async function setActive(req: Request<IdParams, {}, SetActiveDto>, res: Response) {
-  await adminUsersService.setActive(getAuth(req).user.id, req.params.id, req.body.isActive);
+  await adminUsersService.setActive(getAuth(req).user, req.params.id, req.body.isActive);
   res.success(HttpStatus.OK, null);
 }

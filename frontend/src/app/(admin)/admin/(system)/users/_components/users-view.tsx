@@ -1,6 +1,14 @@
 "use client";
 
-import { LockIcon, LockOpenIcon, PencilIcon, UserPlusIcon, UsersIcon, UserXIcon, BriefcaseIcon } from "lucide-react";
+import {
+  LockIcon,
+  LockOpenIcon,
+  PencilIcon,
+  UserPlusIcon,
+  UsersIcon,
+  UserXIcon,
+  BriefcaseIcon,
+} from "lucide-react";
 import { AdminPage } from "@/components/admin/admin-page";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { DataTable, type Column } from "@/components/admin/data-table";
@@ -12,15 +20,17 @@ import { Pagination } from "@/components/common/pagination";
 import { SearchInput } from "@/components/common/search-input";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { Button } from "@/components/ui/button";
-import { ACTIVE_STATUS, ROLE_LABEL } from "@/config/admin-status";
+import { ACTIVE_STATUS, ACCOUNT_TYPE_LABEL } from "@/config/admin-status";
+import { useCan } from "@/hooks/use-can";
+import { useCurrentUser } from "@/hooks/use-current-user";
 import { cn } from "@/lib/utils";
-import type { AdminUser, Role, UserGroup } from "@/types";
+import type { AdminUser, AccountType, UserGroup } from "@/types";
 import { formatVN } from "@/utils/date";
 import { formatPrice } from "@/utils/format";
 import { useUsers } from "../_hooks/use-users";
 import { UserFormDialog } from "./user-form-dialog";
 
-const ROLE_STYLE: Record<Role, string> = {
+const ROLE_STYLE: Record<AccountType, string> = {
   ADMIN: "bg-primary text-on-primary",
   STAFF: "bg-surface-variant text-primary",
   USER: "bg-surface-container text-on-surface",
@@ -30,6 +40,12 @@ export function UsersView() {
   const users = useUsers();
   const { list, data } = users;
   const stats = data?.stats;
+  const { can } = useCan();
+  const { user: me } = useCurrentUser();
+  const canManage = can("user.manage");
+  // Tài khoản Quản trị chỉ tài khoản Quản trị khác được sửa / khóa
+  const canTouch = (u: AdminUser) =>
+    canManage && (u.accountType !== "ADMIN" || me?.accountType === "ADMIN");
 
   const groups: { value: UserGroup; label: string; count?: number }[] = [
     { value: "all", label: "Tất cả", count: stats?.all },
@@ -47,18 +63,38 @@ export function UsersView() {
           <div className="flex min-w-0 flex-col">
             <span className="typo-title-sm">
               {u.name ?? "Chưa có tên"}
-              {users.isMe(u) && <span className="font-normal text-on-surface-variant"> (bạn)</span>}
+              {users.isMe(u) && <span className="text-on-surface-variant font-normal"> (bạn)</span>}
             </span>
-            <span className="text-xs text-on-surface-variant">{u.email}</span>
+            <span className="text-on-surface-variant text-xs">{u.email}</span>
           </div>
         </div>
       ),
     },
-    { header: "Số điện thoại", cell: (u) => <span className="tabular-nums">{u.phone ?? "Chưa có"}</span> },
+    {
+      header: "Số điện thoại",
+      cell: (u) => <span className="tabular-nums">{u.phone ?? "Chưa có"}</span>,
+    },
     {
       header: "Vai trò",
       cell: (u) => (
-        <span className={cn("rounded-full px-2.5 py-1 typo-label-md", ROLE_STYLE[u.role])}>{ROLE_LABEL[u.role]}</span>
+        <div className="flex flex-col items-start gap-1">
+          <span className={cn("typo-label-md rounded-full px-2.5 py-1", ROLE_STYLE[u.accountType])}>
+            {ACCOUNT_TYPE_LABEL[u.accountType]}
+          </span>
+          {u.roles.some((r) => !r.isSystem) && (
+            <span className="text-on-surface-variant text-xs">
+              {u.roles
+                .filter((r) => !r.isSystem)
+                .map((r) => r.name)
+                .join(", ")}
+            </span>
+          )}
+          {u.stores.length > 0 && (
+            <span className="text-on-surface-variant text-xs">
+              Chi nhánh: {u.stores.map((st) => st.name).join(", ")}
+            </span>
+          )}
+        </div>
       ),
     },
     {
@@ -66,17 +102,22 @@ export function UsersView() {
       cell: (u) => (
         <span className="flex flex-col tabular-nums">
           {formatPrice(u.totalSpent)}
-          <span className="text-xs text-on-surface-variant">{u.orderCount} đơn hoàn thành</span>
+          <span className="text-on-surface-variant text-xs">{u.orderCount} đơn hoàn thành</span>
         </span>
       ),
     },
-    { header: "Ngày tham gia", cell: (u) => <span className="tabular-nums">{formatVN(u.createdAt)}</span> },
+    {
+      header: "Ngày tham gia",
+      cell: (u) => <span className="tabular-nums">{formatVN(u.createdAt)}</span>,
+    },
     {
       header: "Trạng thái",
       cell: (u) => (
         <div className="flex flex-col items-start gap-1">
           <StatusBadge status={u.isActive ? ACTIVE_STATUS.on : ACTIVE_STATUS.off} />
-          {!u.isVerified && <span className="text-xs text-on-surface-variant">Chưa xác thực email</span>}
+          {!u.isVerified && (
+            <span className="text-on-surface-variant text-xs">Chưa xác thực email</span>
+          )}
         </div>
       ),
     },
@@ -84,31 +125,32 @@ export function UsersView() {
       header: "Thao tác",
       hideHeader: true,
       className: "text-right",
-      cell: (u) => (
-        <div className="flex justify-end gap-1">
-          <Button
-            variant="ghost"
-            className="size-11"
-            aria-label={`Sửa tài khoản ${u.email}`}
-            title="Sửa"
-            onClick={() => users.openEdit(u)}
-          >
-            <PencilIcon aria-hidden />
-          </Button>
-          {!users.isMe(u) && (
+      cell: (u) =>
+        canTouch(u) && (
+          <div className="flex justify-end gap-1">
             <Button
               variant="ghost"
               className="size-11"
-              aria-label={`${u.isActive ? "Khóa" : "Mở khóa"} tài khoản ${u.email}`}
-              title={u.isActive ? "Khóa" : "Mở khóa"}
-              disabled={users.isToggling}
-              onClick={() => users.toggleActive(u)}
+              aria-label={`Sửa tài khoản ${u.email}`}
+              title="Sửa"
+              onClick={() => users.openEdit(u)}
             >
-              {u.isActive ? <LockIcon aria-hidden /> : <LockOpenIcon aria-hidden />}
+              <PencilIcon aria-hidden />
             </Button>
-          )}
-        </div>
-      ),
+            {!users.isMe(u) && (
+              <Button
+                variant="ghost"
+                className="size-11"
+                aria-label={`${u.isActive ? "Khóa" : "Mở khóa"} tài khoản ${u.email}`}
+                title={u.isActive ? "Khóa" : "Mở khóa"}
+                disabled={users.isToggling}
+                onClick={() => users.toggleActive(u)}
+              >
+                {u.isActive ? <LockIcon aria-hidden /> : <LockOpenIcon aria-hidden />}
+              </Button>
+            )}
+          </div>
+        ),
     },
   ];
 
@@ -116,10 +158,12 @@ export function UsersView() {
     <AdminPage
       title="Quản lý người dùng"
       actions={
-        <Button className="h-11 px-4" onClick={users.openCreate}>
-          <UserPlusIcon aria-hidden />
-          Thêm tài khoản
-        </Button>
+        canManage && (
+          <Button className="h-11 px-4" onClick={users.openCreate}>
+            <UserPlusIcon aria-hidden />
+            Thêm tài khoản
+          </Button>
+        )
       }
     >
       <StatGrid>
@@ -155,7 +199,12 @@ export function UsersView() {
         flush
         actions={
           <div className="flex w-full flex-col gap-3 lg:w-auto lg:flex-row lg:items-center">
-            <FilterPills label="Nhóm tài khoản" value={list.filter} options={groups} onChange={list.changeFilter} />
+            <FilterPills
+              label="Nhóm tài khoản"
+              value={list.filter}
+              options={groups}
+              onChange={list.changeFilter}
+            />
             <SearchInput
               label="Tìm tài khoản"
               placeholder="Tên, email, SĐT"
@@ -177,7 +226,11 @@ export function UsersView() {
         />
       </Panel>
       {data && (
-        <Pagination pagination={data.pagination} isFetching={users.isFetching} onChange={list.changePage} />
+        <Pagination
+          pagination={data.pagination}
+          isFetching={users.isFetching}
+          onChange={list.changePage}
+        />
       )}
 
       {users.editing !== undefined && (

@@ -1,14 +1,14 @@
 "use client";
 
+import { useWatch } from "react-hook-form";
 import { FormDialog } from "@/components/admin/form-dialog";
+import { CheckboxListField } from "@/components/form/checkbox-list-field";
 import { FormField } from "@/components/form/form-field";
 import { PasswordField } from "@/components/form/password-field";
-import { SelectField } from "@/components/form/select-field";
-import { ROLE_LABEL } from "@/config/admin-status";
+import { useCurrentUser } from "@/hooks/use-current-user";
+import { useGetBranchesQuery, useGetStaffRolesQuery } from "@/services/admin-system.service";
 import type { AdminUser } from "@/types";
 import { useUserForm } from "../_hooks/use-user-form";
-
-const ROLE_OPTIONS = Object.entries(ROLE_LABEL).map(([code, name]) => ({ code, name }));
 
 type UserFormDialogProps = {
   /** null = thêm mới */
@@ -22,6 +22,13 @@ export function UserFormDialog({ user, isMe, onClose }: UserFormDialogProps) {
   const { form, onSubmit, isSaving } = useUserForm(user, onClose);
   const { register, control, formState } = form;
   const { errors } = formState;
+  const { user: me } = useCurrentUser();
+  const roleIds = useWatch({ control, name: "roleIds" });
+  const { data: roles = [] } = useGetStaffRolesQuery();
+  const { data: branches = [] } = useGetBranchesQuery();
+  const meIsAdmin = me?.accountType === "ADMIN";
+  // Chỉ tài khoản Quản trị mới sửa vai trò của tài khoản Quản trị (backend cũng chặn)
+  const lockRoles = isMe || (!meIsAdmin && user?.accountType === "ADMIN");
 
   return (
     <FormDialog
@@ -32,17 +39,22 @@ export function UserFormDialog({ user, isMe, onClose }: UserFormDialogProps) {
       onSubmit={onSubmit}
       onClose={onClose}
     >
-      <FormField label="Họ và tên *" autoComplete="off" error={errors.name?.message} {...register("name")} />
-      {!user && (
-        <FormField
-          label="Email *"
-          type="email"
-          autoComplete="off"
-          error={errors.email?.message}
-          {...register("email")}
-        />
-      )}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <FormField
+        label="Họ và tên *"
+        autoComplete="off"
+        error={errors.name?.message}
+        {...register("name")}
+      />
+      <div className="flex gap-4">
+        {!user && (
+          <FormField
+            label="Email *"
+            type="email"
+            autoComplete="off"
+            error={errors.email?.message}
+            {...register("email")}
+          />
+        )}
         <FormField
           label="Số điện thoại *"
           type="tel"
@@ -51,14 +63,6 @@ export function UserFormDialog({ user, isMe, onClose }: UserFormDialogProps) {
           error={errors.phone?.message}
           {...register("phone")}
         />
-        <SelectField
-          control={control}
-          name="role"
-          label="Vai trò *"
-          placeholder="Chọn vai trò"
-          options={ROLE_OPTIONS}
-          disabled={isMe}
-        />
       </div>
       {!user && (
         <PasswordField
@@ -66,6 +70,37 @@ export function UserFormDialog({ user, isMe, onClose }: UserFormDialogProps) {
           autoComplete="new-password"
           error={errors.password?.message}
           {...register("password")}
+        />
+      )}
+      <CheckboxListField
+        control={control}
+        name="roleIds"
+        legend="Vai trò (không chọn = Khách hàng)"
+        disabled={lockRoles}
+        options={roles
+          // Người không phải Quản trị không cấp được vai trò Quản trị viên
+          .filter((r) => !r.isSystem || meIsAdmin || user?.accountType === "ADMIN")
+          .map((r) => ({
+            value: r.id,
+            label: r.name,
+            description: r.isSystem
+              ? "Toàn quyền"
+              : (r.description ?? `${r.permissions.length} quyền`),
+          }))}
+        emptyText="Chưa có vai trò nào, tạo ở trang Vai trò & Phân quyền"
+      />
+      {roleIds.length > 0 && (
+        <CheckboxListField
+          control={control}
+          name="storeIds"
+          legend="Chi nhánh làm việc"
+          disabled={lockRoles}
+          options={branches.map((b) => ({
+            value: b.id,
+            label: b.name,
+            description: b.isActive ? null : "Đang tạm đóng",
+          }))}
+          emptyText="Chưa có chi nhánh"
         />
       )}
     </FormDialog>

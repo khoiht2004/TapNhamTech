@@ -1,4 +1,4 @@
-import type { Role } from "./auth";
+import type { AccountType } from "./auth";
 import type { Pagination } from "./catalog";
 
 export type NotificationType =
@@ -68,7 +68,7 @@ export type AuditLog = {
   ip: string | null;
   userAgent: string | null;
   createdAt: string;
-  user: { id: string; email: string; role: Role; name: string | null } | null;
+  user: { id: string; email: string; accountType: AccountType; name: string | null } | null;
 };
 export type AuditLogList = { items: AuditLog[]; pagination: Pagination };
 export type AuditLogListParams = {

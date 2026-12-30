@@ -13,7 +13,7 @@ import type {
   CouponStatus,
   FlashSaleStatus,
   ProductStatus,
-  Role,
+  AccountType,
   StockReason,
 } from "@/types";
 
@@ -54,7 +54,7 @@ export const ACTIVE_STATUS = {
   off: { label: "Đã khóa", icon: BanIcon, className: RED },
 } satisfies Record<string, StatusStyle>;
 
-export const ROLE_LABEL: Record<Role, string> = {
+export const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
   ADMIN: "Quản trị viên",
   STAFF: "Nhân viên",
   USER: "Khách hàng",

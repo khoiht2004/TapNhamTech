@@ -1,4 +1,4 @@
-import type { Role } from "./auth";
+import type { Permission, AccountType } from "./auth";
 import type { Pagination, Paginated } from "./catalog";
 import type { CouponType } from "./coupon";
 import type { Order, OrderDetail, OrderStatus } from "./order";
@@ -146,6 +146,15 @@ export type AdminProductDetail = {
 export type SpecLabel = { label: string; isCommon: boolean };
 
 /** POST /admin/products, PUT /admin/products/:id */
+/** PATCH /admin/products/:id/stock: chỉ đổi tồn kho từng chi nhánh */
+export type AdjustStockBody = {
+  variants: {
+    id: string;
+    inventories: { storeId: string; stock: number; loadedStock: number }[];
+  }[];
+  stockNote?: string;
+};
+
 export type SaveProductBody = {
   name: string;
   categoryId: string;
@@ -329,7 +338,7 @@ export type UserGroup = "all" | "staff" | "customer" | "locked";
 export type AdminUser = {
   id: string;
   email: string;
-  role: Role;
+  accountType: AccountType;
   isActive: boolean;
   isVerified: boolean;
   createdAt: string;
@@ -339,6 +348,9 @@ export type AdminUser = {
   /** Chỉ tính đơn đã giao thành công */
   orderCount: number;
   totalSpent: number;
+  /** Vai trò (isSystem = "Quản trị viên") và chi nhánh được gán */
+  roles: { id: string; name: string; isSystem: boolean }[];
+  stores: { id: string; name: string }[];
 };
 
 export type AdminUserList = {
@@ -348,5 +360,28 @@ export type AdminUserList = {
 };
 
 export type AdminUserListParams = AdminListParams & { group?: UserGroup };
-export type UpdateUserBody = { name: string; phone: string; role: Role };
+export type UpdateUserBody = {
+  name: string;
+  phone: string;
+  /** Không chọn vai trò nào = Khách hàng */
+  roleIds: string[];
+  storeIds: string[];
+};
+
+/** GET /admin/roles/permissions */
+export type PermissionGroup = { group: string; items: { key: Permission; label: string }[] };
+
+/** GET /admin/roles */
+export type StaffRole = {
+  id: string;
+  name: string;
+  description: string | null;
+  /** "Quản trị viên": chỉ hiển thị, tài khoản loại Quản trị luôn đủ quyền */
+  isSystem: boolean;
+  createdAt: string;
+  permissions: Permission[];
+  memberCount: number;
+};
+
+export type SaveRoleBody = { name: string; description: string | null; permissions: Permission[] };
 export type CreateUserBody = UpdateUserBody & { email: string; password: string };

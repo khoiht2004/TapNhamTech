@@ -1,4 +1,5 @@
-import type { NotificationAudience, Prisma, Role } from "@generated/prisma/client.js";
+import type { NotificationAudience, Prisma } from "@generated/prisma/client.js";
+import type { Permission } from "@src/constants/permissions.js";
 import { LOW_STOCK_THRESHOLD } from "@src/constants/index.js";
 import { prisma } from "@src/lib/prisma.js";
 import { vnDayStart, vnToday } from "@src/utils/vn-time.js";
@@ -26,8 +27,17 @@ export type NewNotification = {
 
 const PAGE_SIZE = 20;
 
-/** Nhóm thông báo mà 1 role được thấy */
-const audiencesOf = (role: Role): NotificationAudience[] => (role === "ADMIN" ? ["STAFF", "ADMIN"] : ["STAFF"]);
+/** Ai thấy thông báo nào: theo quyền cần để xử lý nó (cột audience cũ không còn dùng để lọc) */
+const TYPE_PERMISSION: Record<NotificationTypeValue, Permission> = {
+  ORDER_CREATED: "order.view",
+  ORDER_CANCELLED_BY_CUSTOMER: "order.view",
+  PAYMENT_RECEIVED: "payment.manage",
+  REFUND_REQUESTED: "payment.manage",
+  LOW_STOCK: "product.view",
+  JOB_FAILED: "queue.manage",
+};
+const visibleTypes = (permissions: Permission[]) =>
+  (Object.keys(TYPE_PERMISSION) as NotificationTypeValue[]).filter((t) => permissions.includes(TYPE_PERMISSION[t]));
 
 const orderLink = (orderPublicId: string) => `/admin/orders?order=${orderPublicId}`;
 
@@ -139,16 +149,16 @@ class NotificationService {
     });
   }
 
-  private visibleWhere(userId: number, role: Role, unreadOnly = false): Prisma.NotificationWhereInput {
+  private visibleWhere(userId: number, permissions: Permission[], unreadOnly = false): Prisma.NotificationWhereInput {
     return {
-      audience: { in: audiencesOf(role) },
+      type: { in: visibleTypes(permissions) },
       ...(unreadOnly && { reads: { none: { userId } } }),
     };
   }
 
   /** Số chưa đọc + thông báo chưa đọc mới nhất (frontend so id để biết có cái mới mà bật toast) */
-  async unreadSummary(userId: number, role: Role) {
-    const where = this.visibleWhere(userId, role, true);
+  async unreadSummary(userId: number, permissions: Permission[]) {
+    const where = this.visibleWhere(userId, permissions, true);
     const [count, latest] = await Promise.all([
       prisma.notification.count({ where }),
       prisma.notification.findFirst({
@@ -161,12 +171,12 @@ class NotificationService {
   }
 
   /** Phân trang theo con trỏ (id giảm dần) */
-  async list(userId: number, role: Role, cursor?: string) {
+  async list(userId: number, permissions: Permission[], cursor?: string) {
     const cursorRow = cursor
       ? await prisma.notification.findUnique({ where: { publicId: cursor }, select: { id: true } })
       : null;
     const rows = await prisma.notification.findMany({
-      where: { ...this.visibleWhere(userId, role), ...(cursorRow && { id: { lt: cursorRow.id } }) },
+      where: { ...this.visibleWhere(userId, permissions), ...(cursorRow && { id: { lt: cursorRow.id } }) },
       orderBy: { id: "desc" },
       take: PAGE_SIZE + 1,
       select: {
@@ -188,18 +198,18 @@ class NotificationService {
     return { items, nextCursor: hasMore ? (items.at(-1)?.id ?? null) : null };
   }
 
-  async markRead(userId: number, role: Role, publicId: string) {
+  async markRead(userId: number, permissions: Permission[], publicId: string) {
     const n = await prisma.notification.findFirst({
-      where: { publicId, audience: { in: audiencesOf(role) } },
+      where: { publicId, type: { in: visibleTypes(permissions) } },
       select: { id: true },
     });
     if (!n) return;
     await prisma.notificationRead.createMany({ data: [{ notificationId: n.id, userId }], skipDuplicates: true });
   }
 
-  async markAllRead(userId: number, role: Role) {
+  async markAllRead(userId: number, permissions: Permission[]) {
     const unread = await prisma.notification.findMany({
-      where: this.visibleWhere(userId, role, true),
+      where: this.visibleWhere(userId, permissions, true),
       select: { id: true },
     });
     if (unread.length === 0) return;

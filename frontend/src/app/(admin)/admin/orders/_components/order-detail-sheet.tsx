@@ -21,7 +21,7 @@ import type { AdminOrder, OrderStatus } from "@/types";
 import { formatAddress } from "@/utils/address";
 import { useAdminOrderDetail } from "../_hooks/use-admin-order-detail";
 import { useReturnFocus } from "@/hooks/use-return-focus";
-import { useCurrentUser } from "@/hooks/use-current-user";
+import { useCan } from "@/hooks/use-can";
 import { REFUND_STATUS } from "@/config/bank";
 import { routes } from "@/config/routes";
 import { formatDateTime } from "@/utils/date";
@@ -42,7 +42,7 @@ export function OrderDetailSheet({
 }: OrderDetailSheetProps) {
   const returnFocus = useReturnFocus();
   const { order, isError, retry } = useAdminOrderDetail(orderId);
-  const { user } = useCurrentUser();
+  const { can } = useCan();
 
   return (
     <Sheet open={Boolean(orderId)} onOpenChange={(open) => !open && onClose()}>
@@ -136,7 +136,7 @@ export function OrderDetailSheet({
                           </span>
                         </span>
                       ))}
-                      {user?.role === "ADMIN" &&
+                      {can("payment.manage") &&
                         order.refunds.some((r) => r.status === "PENDING") && (
                           <Link
                             href={routes.adminRefunds}
@@ -161,7 +161,7 @@ export function OrderDetailSheet({
           )}
         </div>
 
-        {order && order.nextStatuses.length > 0 && (
+        {order && order.nextStatuses.length > 0 && can("order.update_status") && (
           <div className="border-outline-variant bg-surface-low flex flex-wrap gap-2 border-t p-4">
             {order.nextStatuses.map((status) => {
               const { label, icon: Icon } = ORDER_STATUS[status];

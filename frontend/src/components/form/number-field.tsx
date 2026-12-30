@@ -18,6 +18,7 @@ type NumberFieldProps<T extends FieldValues> = {
   placeholder?: string;
   hint?: string;
   hideLabel?: boolean;
+  disabled?: boolean;
   className?: string;
 };
 
@@ -30,6 +31,7 @@ export function NumberField<T extends FieldValues>({
   placeholder,
   hint,
   hideLabel,
+  disabled,
   className,
 }: NumberFieldProps<T>) {
   const hintId = `${name}-hint`;
@@ -39,7 +41,10 @@ export function NumberField<T extends FieldValues>({
       name={name}
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid} className="gap-1.5">
-          <FieldLabel htmlFor={name} className={cn("typo-label-md text-on-surface", hideLabel && "sr-only")}>
+          <FieldLabel
+            htmlFor={name}
+            className={cn("typo-label-md text-on-surface", hideLabel && "sr-only")}
+          >
             {label}
           </FieldLabel>
           <div className="relative flex items-center">
@@ -48,6 +53,7 @@ export function NumberField<T extends FieldValues>({
               ref={field.ref}
               inputMode="numeric"
               autoComplete="off"
+              disabled={disabled}
               placeholder={placeholder}
               value={typeof field.value === "number" ? formatter.format(field.value) : ""}
               onBlur={field.onBlur}
@@ -57,14 +63,16 @@ export function NumberField<T extends FieldValues>({
               }}
               aria-invalid={fieldState.invalid}
               aria-describedby={hint ? hintId : undefined}
-              className={cn("h-11 bg-surface-lowest tabular-nums", suffix && "pr-12", className)}
+              className={cn("bg-surface-lowest h-11 tabular-nums", suffix && "pr-12", className)}
             />
             {suffix && (
-              <span className="pointer-events-none absolute right-3 text-sm text-on-surface-variant">{suffix}</span>
+              <span className="text-on-surface-variant pointer-events-none absolute right-3 text-sm">
+                {suffix}
+              </span>
             )}
           </div>
           {hint && (
-            <p id={hintId} className="text-xs text-on-surface-variant">
+            <p id={hintId} className="text-on-surface-variant text-xs">
               {hint}
             </p>
           )}

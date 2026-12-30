@@ -22,9 +22,9 @@ export function PasswordField({ icon = LockIcon, ...props }: PasswordFieldProps)
           size="icon-sm"
           onClick={toggleVisible}
           aria-label={visible ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-          className="relative text-on-surface-variant after:absolute after:-inset-2 hover:text-primary"
+          className="text-on-surface-variant hover:text-primary relative after:absolute after:-inset-2"
         >
-          {visible ? <EyeOffIcon /> : <EyeIcon />}
+          {visible ? <EyeOffIcon tabIndex={-1} /> : <EyeIcon tabIndex={-1} />}
         </Button>
       }
     />

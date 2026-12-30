@@ -9,6 +9,7 @@ import { releaseOrder } from "@src/modules/order/release-order.js";
 import { orderLines, shipFromStore } from "@src/modules/order/store-reservation.js";
 import { vnDayStart, vnMonthStart, vnToday, vnYearStart } from "@src/utils/vn-time.js";
 import { toPagination } from "../admin.schema.js";
+import type { AuthUser } from "@src/types/auth.js";
 import type { ListAdminOrdersQuery, OrderStatsPeriod, UpdateOrderStatusDto } from "./orders.schema.js";
 
 const PERIOD_START: Record<OrderStatsPeriod, () => Date> = {
@@ -79,10 +80,28 @@ const toAdminOrder = ({
   nextStatuses: nextStatuses(order.status, order.deliveryMethod),
 });
 
+/**
+ * Nhân sự không có order.all_stores chỉ thấy đơn dính tới chi nhánh mình
+ * (nhận tại / xuất từ / đang giữ hàng), cộng đơn giao tận nhà chưa giữ hàng ở đâu (ai cũng nhận xử lý được)
+ */
+const orderScope = (actor: AuthUser): Prisma.OrderWhereInput => {
+  if (actor.permissions.includes("order.all_stores")) return {};
+  const ids = actor.stores.map((s) => s.id);
+  return {
+    OR: [
+      { pickupStoreId: { in: ids } },
+      { fulfilledStoreId: { in: ids } },
+      { reservedStoreId: { in: ids } },
+      { deliveryMethod: "HOME", status: "PENDING", reservedStoreId: null },
+    ],
+  };
+};
+
 class AdminOrdersService {
-  async list({ status, search, page, limit }: ListAdminOrdersQuery) {
+  async list(actor: AuthUser, { status, search, page, limit }: ListAdminOrdersQuery) {
     const keyword = search?.replace(/^#/, "");
     const where: Prisma.OrderWhereInput = {
+      AND: [orderScope(actor)],
       ...(status !== "all" && { status }),
       ...(keyword && {
         OR: [
@@ -106,10 +125,10 @@ class AdminOrdersService {
     return { items: orders.map(toAdminOrder), pagination: toPagination(page, limit, total) };
   }
 
-  async stats(period: OrderStatsPeriod) {
+  async stats(actor: AuthUser, period: OrderStatsPeriod) {
     const groups = await prisma.order.groupBy({
       by: ["status"],
-      where: { createdAt: { gte: PERIOD_START[period]() } },
+      where: { ...orderScope(actor), createdAt: { gte: PERIOD_START[period]() } },
       _count: true,
       _sum: { total: true },
     });
@@ -128,9 +147,9 @@ class AdminOrdersService {
     };
   }
 
-  async detail(publicId: string) {
-    const order = await prisma.order.findUnique({
-      where: { publicId },
+  async detail(actor: AuthUser, publicId: string) {
+    const order = await prisma.order.findFirst({
+      where: { publicId, ...orderScope(actor) },
       select: {
         ...adminOrderSelect,
         items: {
@@ -157,7 +176,9 @@ class AdminOrdersService {
 
     // Nếu đơn đang PENDING, trả thêm danh sách chi nhánh + trạng thái đủ/thiếu hàng cho từng món
     const fulfillmentStores =
-      order.status === "PENDING" ? await this.getFulfillmentStores(order.items, order.reservedStore?.publicId ?? null) : undefined;
+      order.status === "PENDING"
+        ? await this.getFulfillmentStores(order.items, order.reservedStore?.publicId ?? null, actor)
+        : undefined;
 
     const { statusHistory, items, ...rest } = order;
     return {
@@ -178,10 +199,13 @@ class AdminOrdersService {
   private async getFulfillmentStores(
     items: { productName: string; variantName: string; sku: string; variantId: number | null; quantity: number }[],
     reservedStoreId: string | null,
+    actor: AuthUser,
   ) {
     const variantIds = items.flatMap((i) => (i.variantId ? [i.variantId] : []));
+    // Không xử lý được đơn mọi chi nhánh thì chỉ được chọn xuất từ chi nhánh mình
+    const own = actor.permissions.includes("order.all_stores") ? {} : { id: { in: actor.stores.map((s) => s.id) } };
     const [stores, inventories] = await Promise.all([
-      prisma.store.findMany({ where: { isActive: true }, orderBy: { id: "asc" }, select: { id: true, publicId: true, name: true } }),
+      prisma.store.findMany({ where: { isActive: true, ...own }, orderBy: { id: "asc" }, select: { id: true, publicId: true, name: true } }),
       variantIds.length
         ? prisma.storeInventory.findMany({
             where: { variantId: { in: variantIds } },
@@ -218,10 +242,11 @@ class AdminOrdersService {
     });
   }
 
-  async updateStatus(adminId: number, publicId: string, { status, reason, storeId }: UpdateOrderStatusDto) {
+  async updateStatus(actor: AuthUser, publicId: string, { status, reason, storeId }: UpdateOrderStatusDto) {
+    const adminId = actor.id;
     await prisma.$transaction(async (tx) => {
-      const order = await tx.order.findUnique({
-        where: { publicId },
+      const order = await tx.order.findFirst({
+        where: { publicId, ...orderScope(actor) },
         select: {
           id: true,
           code: true,
@@ -254,6 +279,9 @@ class AdminOrdersService {
             })
           : null;
         if (!store) throw AppError.badRequest(Messages.STORE_INVALID);
+        if (!actor.permissions.includes("order.all_stores") && !actor.stores.some((s) => s.id === store.id)) {
+          throw AppError.forbidden("Bạn chỉ được xuất kho từ chi nhánh của mình");
+        }
         confirmedStore = store;
       }
 
@@ -320,7 +348,7 @@ class AdminOrdersService {
         await queueService.push("sendOrderStatusEmail", { orderId: publicId, status }, 0, tx);
       }
     });
-    return this.detail(publicId);
+    return this.detail(actor, publicId);
   }
 }
 

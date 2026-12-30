@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { authRequired, roleRequired } from "@src/middlewares/index.js";
+import { authRequired, can, roleRequired } from "@src/middlewares/index.js";
 import brandRoutes from "./brands/brands.routes.js";
 import categoryRoutes from "./categories/categories.routes.js";
 import couponRoutes from "./coupons/coupons.routes.js";
@@ -15,28 +15,27 @@ import queueRoutes from "./queues/queues.routes.js";
 import storeRoutes from "./store/store.routes.js";
 import uploadRoutes from "./uploads/uploads.routes.js";
 import userRoutes from "./users/users.routes.js";
+import roleRoutes from "./roles/roles.routes.js";
 
 const router = Router();
 
-// Vận hành: ADMIN và STAFF
+// Chỉ tài khoản nhân sự vào được; từng nhóm route kiểm tra quyền riêng (RBAC)
 router.use(authRequired, roleRequired("ADMIN", "STAFF"));
-router.use("/dashboard", dashboardRoutes);
+router.use("/uploads", uploadRoutes);
+router.use("/notifications", notificationRoutes);
+router.use("/dashboard", can("dashboard.view"), dashboardRoutes);
 router.use("/orders", orderRoutes);
 router.use("/products", productRoutes);
 router.use("/categories", categoryRoutes);
 router.use("/brands", brandRoutes);
-router.use("/flash-sales", flashSaleRoutes);
-router.use("/coupons", couponRoutes);
-router.use("/uploads", uploadRoutes);
-router.use("/notifications", notificationRoutes);
-
-// Hệ thống: chỉ ADMIN
-router.use(roleRequired("ADMIN"));
+router.use("/flash-sales", can("flash_sale.manage"), flashSaleRoutes);
+router.use("/coupons", can("coupon.manage"), couponRoutes);
 router.use("/users", userRoutes);
+router.use("/roles", roleRoutes);
 router.use("/store", storeRoutes);
-router.use("/queues", queueRoutes);
-router.use("/audit-logs", auditLogRoutes);
-router.use("/bank", bankRoutes);
-router.use("/refunds", refundRoutes);
+router.use("/queues", can("queue.manage"), queueRoutes);
+router.use("/audit-logs", can("audit.view"), auditLogRoutes);
+router.use("/bank", can("payment.manage"), bankRoutes);
+router.use("/refunds", can("payment.manage"), refundRoutes);
 
 export default router;

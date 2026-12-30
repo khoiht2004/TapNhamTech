@@ -12,7 +12,7 @@ import type { ProductFormState } from "../_hooks/use-product-form";
 export function VariantFields({ state }: { state: ProductFormState }) {
   // React Hook Form sửa lỗi ngay trong object cũ, React Compiler ghi nhớ sẽ làm chữ báo lỗi bị cũ
   "use no memo";
-  const { form, variants, addVariant, removeVariant } = state;
+  const { form, variants, addVariant, removeVariant, canEdit, canEditStock } = state;
   const { register, control, formState } = form;
 
   return (
@@ -20,10 +20,17 @@ export function VariantFields({ state }: { state: ProductFormState }) {
       title={`Phiên bản và giá (${variants.length})`}
       description="Sản phẩm không có nhiều lựa chọn thì chỉ cần 1 phiên bản"
       actions={
-        <Button type="button" variant="outline" className="h-11 px-3 text-primary" onClick={addVariant}>
-          <PlusIcon aria-hidden />
-          Thêm phiên bản
-        </Button>
+        canEdit && (
+          <Button
+            type="button"
+            variant="outline"
+            className="text-primary h-11 px-3"
+            onClick={addVariant}
+          >
+            <PlusIcon aria-hidden />
+            Thêm phiên bản
+          </Button>
+        )
       }
     >
       <ul className="flex flex-col gap-4">
@@ -31,13 +38,14 @@ export function VariantFields({ state }: { state: ProductFormState }) {
           const errors = formState.errors.variants?.[index];
           return (
             <li key={variant.id}>
-              <fieldset className="grid gap-4 rounded-lg border border-outline-variant bg-surface-low p-4 sm:grid-cols-6">
+              <fieldset className="border-outline-variant bg-surface-low grid gap-4 rounded-lg border p-4 sm:grid-cols-6">
                 <legend className="sr-only">Phiên bản {index + 1}</legend>
                 <div className="sm:col-span-3">
                   <FormField
                     label="Tên phiên bản *"
                     placeholder="VD: 256GB - Đen"
                     autoComplete="off"
+                    disabled={!canEdit}
                     error={errors?.name?.message}
                     {...register(`variants.${index}.name`)}
                   />
@@ -48,12 +56,19 @@ export function VariantFields({ state }: { state: ProductFormState }) {
                     placeholder="VD: IP16-256-BLK"
                     autoComplete="off"
                     className="font-mono uppercase placeholder:normal-case"
+                    disabled={!canEdit}
                     error={errors?.sku?.message}
                     {...register(`variants.${index}.sku`)}
                   />
                 </div>
                 <div className="sm:col-span-3">
-                  <NumberField control={control} name={`variants.${index}.price`} label="Giá gốc *" suffix="₫" />
+                  <NumberField
+                    control={control}
+                    name={`variants.${index}.price`}
+                    label="Giá gốc *"
+                    suffix="₫"
+                    disabled={!canEdit}
+                  />
                 </div>
                 <div className="sm:col-span-3">
                   <NumberField
@@ -62,10 +77,11 @@ export function VariantFields({ state }: { state: ProductFormState }) {
                     label="Giá khuyến mãi"
                     suffix="₫"
                     placeholder="Không giảm"
+                    disabled={!canEdit}
                   />
                 </div>
                 {variant.inventories && variant.inventories.length > 0 ? (
-                  <div className="grid gap-3 rounded-md border border-outline-variant/60 bg-surface-lowest p-3 sm:col-span-6 sm:grid-cols-2">
+                  <div className="border-outline-variant/60 bg-surface-lowest grid gap-3 rounded-md border p-3 sm:col-span-6 sm:grid-cols-2">
                     <p className="typo-label-md text-on-surface-variant sm:col-span-2">
                       Tồn kho theo từng chi nhánh (Khả dụng hệ thống: {variant.stock ?? 0})
                     </p>
@@ -75,21 +91,32 @@ export function VariantFields({ state }: { state: ProductFormState }) {
                         control={control}
                         name={`variants.${index}.inventories.${sIdx}.stock`}
                         label={`${inv.storeName} *`}
+                        disabled={!canEditStock(inv.storeId)}
                       />
                     ))}
                   </div>
                 ) : (
                   <div className="sm:col-span-2">
-                    <NumberField control={control} name={`variants.${index}.stock`} label="Tồn kho *" />
+                    <NumberField
+                      control={control}
+                      name={`variants.${index}.stock`}
+                      label="Tồn kho *"
+                      disabled={!state.canAdjustStock}
+                    />
                   </div>
                 )}
                 <div className="flex min-h-11 items-center justify-between gap-3 sm:col-span-6">
-                  <CheckboxField control={control} name={`variants.${index}.isActive`} label="Đang bán phiên bản này" />
-                  {!variant.variantId && variants.length > 1 && (
+                  <CheckboxField
+                    control={control}
+                    name={`variants.${index}.isActive`}
+                    label="Đang bán phiên bản này"
+                    disabled={!canEdit}
+                  />
+                  {canEdit && !variant.variantId && variants.length > 1 && (
                     <Button
                       type="button"
                       variant="ghost"
-                      className="h-11 px-3 text-destructive hover:text-destructive"
+                      className="text-destructive hover:text-destructive h-11 px-3"
                       aria-label={`Bỏ phiên bản ${index + 1}`}
                       onClick={() => removeVariant(index)}
                     >

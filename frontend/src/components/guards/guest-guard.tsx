@@ -11,7 +11,7 @@ export function GuestGuard({ children }: { children: ReactNode }) {
   const user = useAppSelector((state) => state.auth.user);
 
   useEffect(() => {
-    if (user) router.replace(getRedirectPath(user.role));
+    if (user) router.replace(getRedirectPath(user.accountType));
   }, [user, router]);
 
   return children;

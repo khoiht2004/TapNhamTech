@@ -45,9 +45,11 @@ export function ProductForm({ product }: { product: AdminProductDetail | null })
               </Link>
             </Button>
           )}
-          <SubmitButton form={FORM_ID} isLoading={state.isSaving} className="w-auto px-5">
-            {product ? "Lưu thay đổi" : "Thêm sản phẩm"}
-          </SubmitButton>
+          {(state.canEdit || state.canAdjustStock) && (
+            <SubmitButton form={FORM_ID} isLoading={state.isSaving} className="w-auto px-5">
+              {!product ? "Thêm sản phẩm" : state.canEdit ? "Lưu thay đổi" : "Lưu tồn kho"}
+            </SubmitButton>
+          )}
         </>
       }
     >
@@ -58,8 +60,15 @@ export function ProductForm({ product }: { product: AdminProductDetail | null })
         className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]"
       >
         <div className="flex min-w-0 flex-col gap-6">
+          {!state.canEdit && (
+            <p className="border-outline-variant bg-surface-container text-on-surface-variant rounded-lg border p-3 text-sm">
+              {state.canAdjustStock
+                ? "Bạn chỉ có quyền sửa tồn kho: các ô khác chỉ xem được."
+                : "Bạn chỉ có quyền xem sản phẩm."}
+            </p>
+          )}
           <Panel title="Thông tin sản phẩm">
-            <div className="flex flex-col gap-4">
+            <fieldset disabled={!state.canEdit} className="flex min-w-0 flex-col gap-4">
               <FormField
                 label="Tên sản phẩm *"
                 autoComplete="off"
@@ -100,25 +109,29 @@ export function ProductForm({ product }: { product: AdminProductDetail | null })
                 isOpen={state.isSpecsOpen}
                 onOpenChange={state.setSpecsOpen}
               />
-            </div>
+            </fieldset>
           </Panel>
           <VariantFields state={state} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
           <Panel title="Trạng thái">
-            <SelectField
-              control={control}
-              name="status"
-              label="Hiển thị trên trang bán hàng"
-              placeholder="Chọn trạng thái"
-              options={STATUS_OPTIONS}
-            />
+            <fieldset disabled={!state.canEdit} className="min-w-0">
+              <SelectField
+                control={control}
+                name="status"
+                label="Hiển thị trên trang bán hàng"
+                placeholder="Chọn trạng thái"
+                options={STATUS_OPTIONS}
+              />
+            </fieldset>
           </Panel>
           <Panel title="Hình ảnh">
-            <ImageUploader control={control} />
+            <fieldset disabled={!state.canEdit} className="min-w-0">
+              <ImageUploader control={control} />
+            </fieldset>
           </Panel>
-          {product && (
+          {product && state.canAdjustStock && (
             <Panel
               title="Lý do điều chỉnh kho"
               description="Ghi vào lịch sử kho nếu lần lưu này có đổi số tồn kho"

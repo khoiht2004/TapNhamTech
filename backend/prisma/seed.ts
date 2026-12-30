@@ -71,7 +71,17 @@ const log = (msg: string) => console.log(`  ✓ ${msg}`);
 const PASSWORD = "TapNham@123";
 
 // ─── 0. Xóa dữ liệu cũ (thứ tự con → cha) ────────────────────────────────────
+/**
+ * Xóa dữ liệu mẫu. GIỮ lại: tài khoản nhận tiền (bank_accounts), chi nhánh & thông tin cửa hàng,
+ * vai trò (roles, role_permissions), địa giới hành chính
+ */
 async function reset() {
+  await prisma.refundRequest.deleteMany();
+  await prisma.bankTransaction.deleteMany();
+  await prisma.notificationRead.deleteMany();
+  await prisma.notification.deleteMany();
+  await prisma.auditLog.deleteMany();
+  await prisma.storeInventory.deleteMany();
   await prisma.stockMovement.deleteMany();
   await prisma.review.deleteMany();
   await prisma.couponUsage.deleteMany();
@@ -107,12 +117,12 @@ async function reset() {
 
 // ─── 1. Tài khoản ────────────────────────────────────────────────────────────
 const ACCOUNTS = [
-  { email: "admin@tapnhamtech.vn", role: "ADMIN", fullName: "Nguyễn Quản Trị", phone: "0901000001" },
-  { email: "nhanvien1@tapnhamtech.vn", role: "STAFF", fullName: "Trần Thị Thu Hà", phone: "0901000002" },
-  { email: "nhanvien2@tapnhamtech.vn", role: "STAFF", fullName: "Lê Minh Khoa", phone: "0901000003" },
-  { email: "khachhang1@gmail.com", role: "USER", fullName: "Phạm Gia Bảo", phone: "0912345678" },
-  { email: "khachhang2@gmail.com", role: "USER", fullName: "Võ Ngọc Ánh", phone: "0987654321" },
-  { email: "khachhang3@gmail.com", role: "USER", fullName: "Đặng Quốc Huy", phone: "0934567890" },
+  { email: "admin@tapnhamtech.vn", type: "ADMIN", fullName: "Nguyễn Quản Trị", phone: "0901000001" },
+  { email: "nhanvien1@tapnhamtech.vn", type: "STAFF", fullName: "Trần Thị Thu Hà", phone: "0901000002" },
+  { email: "nhanvien2@tapnhamtech.vn", type: "STAFF", fullName: "Lê Minh Khoa", phone: "0901000003" },
+  { email: "khachhang1@gmail.com", type: "USER", fullName: "Phạm Gia Bảo", phone: "0912345678" },
+  { email: "khachhang2@gmail.com", type: "USER", fullName: "Võ Ngọc Ánh", phone: "0987654321" },
+  { email: "khachhang3@gmail.com", type: "USER", fullName: "Đặng Quốc Huy", phone: "0934567890" },
 ] as const;
 
 const ADDRESSES = [
@@ -124,30 +134,40 @@ const ADDRESSES = [
   { province: "Thành phố Hải Phòng", ward: "Phường Lê Chân", street: "16 Tô Hiệu" },
 ];
 
+/** Vai trò có sẵn từ migration: loại tài khoản suy ra từ vai trò, khách hàng không có vai trò */
+const ROLE_OF = { ADMIN: "roleadmin000", STAFF: "rolestaff000" } as const;
+
 async function seedUsers() {
   const hash = await bcrypt.hash(PASSWORD, 10);
+  const roles = await prisma.role.findMany({ where: { publicId: { in: Object.values(ROLE_OF) } }, select: { id: true, publicId: true } });
+  if (roles.length !== 2) throw new Error("Thiếu vai trò mặc định, hãy chạy prisma migrate deploy trước");
+  const roleId = (type: keyof typeof ROLE_OF) => roles.find((r) => r.publicId === ROLE_OF[type])!.id;
+  // Mỗi nhân viên thuộc 1 chi nhánh (lần lượt theo thứ tự chi nhánh)
+  const stores = await prisma.store.findMany({ orderBy: { id: "asc" }, select: { id: true } });
+  let staffIdx = 0;
   const users = [];
   for (const [i, a] of ACCOUNTS.entries()) {
     const user = await prisma.user.create({
       data: {
         email: a.email,
         password: hash,
-        role: a.role,
         isVerified: true,
+        ...(a.type !== "USER" && { roles: { create: { roleId: roleId(a.type) } } }),
+        ...(a.type === "STAFF" && stores.length > 0 && { stores: { create: { storeId: stores[staffIdx++ % stores.length]!.id } } }),
         createdAt: daysAgo(420 - i * 30),
         profile: {
           create: {
             fullName: a.fullName,
             phone: a.phone,
             avatarUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(a.fullName)}&background=random&size=256`,
-            address: a.role === "USER" ? `${ADDRESSES[i]!.street}, ${ADDRESSES[i]!.ward}, ${ADDRESSES[i]!.province}` : null,
+            address: a.type === "USER" ? `${ADDRESSES[i]!.street}, ${ADDRESSES[i]!.ward}, ${ADDRESSES[i]!.province}` : null,
           },
         },
       },
     });
-    users.push({ ...user, fullName: a.fullName, phone: a.phone });
+    users.push({ ...user, type: a.type, fullName: a.fullName, phone: a.phone });
   }
-  const customers = users.filter((u) => u.role === "USER");
+  const customers = users.filter((u) => u.type === "USER");
   for (const [i, u] of customers.entries()) {
     const home = ADDRESSES[i * 2]!;
     const office = ADDRESSES[i * 2 + 1]!;
@@ -159,7 +179,7 @@ async function seedUsers() {
     });
   }
   log(`${users.length} tài khoản (1 admin, 2 staff, ${customers.length} khách) – mật khẩu: ${PASSWORD}`);
-  return { users, customers, staff: users.filter((u) => u.role !== "USER") };
+  return { users, customers, staff: users.filter((u) => u.type !== "USER") };
 }
 
 // ─── 2. Danh mục, thương hiệu, dòng sản phẩm, tiêu chí ───────────────────────

@@ -1,5 +1,7 @@
 import { Prisma } from "@generated/prisma/client.js";
 import { prisma } from "@src/lib/prisma.js";
+import type { AuthUser } from "@src/types/auth.js";
+import { ACCOUNT_WHERE } from "@src/modules/user/account-type.js";
 import { adminOrdersService } from "@src/modules/admin/orders/orders.service.js";
 import { stockFilter } from "@src/modules/admin/products/stock-filter.js";
 import { vnDayStart, vnMonthStart, vnToday } from "@src/utils/vn-time.js";
@@ -11,11 +13,11 @@ const TOP_PRODUCT_DAYS = 30;
 const countedOrders = { status: { notIn: ["CANCELLED", "RETURNED"] } } satisfies Prisma.OrderWhereInput;
 
 class DashboardService {
-  async getOverview() {
+  async getOverview(actor: AuthUser) {
     const today = vnDayStart(vnToday());
     const thisMonth = vnMonthStart();
     const lastMonth = vnMonthStart(1);
-    const customers = { role: "USER", isActive: true } satisfies Prisma.UserWhereInput;
+    const customers = { ...ACCOUNT_WHERE.USER, isActive: true } satisfies Prisma.UserWhereInput;
 
     const [revenue, lastRevenue, ordersToday, toProcess, customerCount, newCustomers, lowStock, chart, topProducts, recent] =
       await Promise.all([
@@ -28,7 +30,10 @@ class DashboardService {
         this.countLowStock(),
         this.getRevenueChart(),
         this.getTopProducts(),
-        adminOrdersService.list({ status: "all", page: 1, limit: 5 }),
+        // Đơn gần đây theo phạm vi chi nhánh; không có quyền xem đơn thì để trống
+        actor.permissions.includes("order.view")
+          ? adminOrdersService.list(actor, { status: "all", page: 1, limit: 5 })
+          : { items: [] },
       ]);
 
     return {

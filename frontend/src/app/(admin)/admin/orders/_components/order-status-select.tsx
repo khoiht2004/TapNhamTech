@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ORDER_STATUS } from "@/config/order-status";
+import { useCan } from "@/hooks/use-can";
 import { cn } from "@/lib/utils";
 import type { AdminOrder, OrderStatus } from "@/types";
 
@@ -21,7 +22,10 @@ type OrderStatusSelectProps = {
 
 /** Nút mang màu của trạng thái hiện tại. Chỉ liệt kê bước tiếp theo hợp lệ, đơn đã kết thúc thì hiện nhãn */
 export function OrderStatusSelect({ order, disabled, onChange }: OrderStatusSelectProps) {
-  if (order.nextStatuses.length === 0) return <OrderStatusBadge status={order.status} />;
+  const { can } = useCan();
+  // Chỉ xem đơn (không có order.update_status): hiện trạng thái, không cho đổi
+  if (order.nextStatuses.length === 0 || !can("order.update_status"))
+    return <OrderStatusBadge status={order.status} />;
 
   return (
     <Select

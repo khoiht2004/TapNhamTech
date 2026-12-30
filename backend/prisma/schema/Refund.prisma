@@ -1,4 +1,4 @@
-  enum RefundStatus {
+enum RefundStatus {
   PENDING // chờ shop chuyển trả
   DONE // đã chuyển trả
 }

@@ -46,4 +46,5 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "payment.transaction_refund": "Chuyển giao dịch sang hoàn tiền",
   "payment.refunded": "Xác nhận hoàn tiền",
   "payment.bank_account_updated": "Sửa tài khoản nhận tiền",
+  "user.roles_changed": "Cập nhật vai trò",
 };

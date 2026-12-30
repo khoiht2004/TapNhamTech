@@ -3,7 +3,10 @@ import type {
   AdminUserList,
   AdminUserListParams,
   CreateUserBody,
-  Role,
+  PermissionGroup,
+  SaveRoleBody,
+  StaffRole,
+  AccountType,
   SaveBranchBody,
   StoreBranch,
   StoreSetting,
@@ -11,7 +14,7 @@ import type {
 } from "@/types";
 import { unwrapData } from "./base-query";
 
-/** Người dùng và thông tin cửa hàng, chỉ ADMIN gọi được */
+/** Người dùng, vai trò, thông tin cửa hàng (theo quyền user.*, role.manage, store.manage) */
 export const adminSystemService = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
     getAdminUsers: builder.query<AdminUserList, AdminUserListParams>({
@@ -19,9 +22,9 @@ export const adminSystemService = apiSlice.injectEndpoints({
       transformResponse: unwrapData<AdminUserList>,
       providesTags: ["AdminUser"],
     }),
-    getRoleCounts: builder.query<Record<Role, number>, void>({
+    getRoleCounts: builder.query<Record<AccountType, number>, void>({
       query: () => "/admin/users/role-counts",
-      transformResponse: unwrapData<Record<Role, number>>,
+      transformResponse: unwrapData<Record<AccountType, number>>,
       providesTags: ["AdminUser"],
     }),
     createUser: builder.mutation<null, CreateUserBody>({
@@ -36,9 +39,36 @@ export const adminSystemService = apiSlice.injectEndpoints({
       invalidatesTags: ["AdminUser", "User"],
     }),
     setUserActive: builder.mutation<null, { id: string; isActive: boolean }>({
-      query: ({ id, isActive }) => ({ url: `/admin/users/${id}/active`, method: "PATCH", body: { isActive } }),
+      query: ({ id, isActive }) => ({
+        url: `/admin/users/${id}/active`,
+        method: "PATCH",
+        body: { isActive },
+      }),
       transformResponse: unwrapData<null>,
       invalidatesTags: ["AdminUser"],
+    }),
+
+    getPermissionGroups: builder.query<PermissionGroup[], void>({
+      query: () => "/admin/roles/permissions",
+      transformResponse: unwrapData<PermissionGroup[]>,
+    }),
+    getStaffRoles: builder.query<StaffRole[], void>({
+      query: () => "/admin/roles",
+      transformResponse: unwrapData<StaffRole[]>,
+      providesTags: ["AdminRole"],
+    }),
+    /** Tạo mới trả { id } để chọn ngay vai trò vừa tạo */
+    saveStaffRole: builder.mutation<
+      { id: string } | null,
+      { id: string | null; body: SaveRoleBody }
+    >({
+      query: ({ id, body }) =>
+        id
+          ? { url: `/admin/roles/${id}`, method: "PUT", body }
+          : { url: "/admin/roles", method: "POST", body },
+      transformResponse: unwrapData<{ id: string } | null>,
+      // "User": người đang đăng nhập có thể thuộc vai trò vừa sửa
+      invalidatesTags: ["AdminRole", "AdminUser", "User"],
     }),
 
     updateStoreInfo: builder.mutation<StoreSetting, StoreSetting>({
@@ -74,6 +104,9 @@ export const adminSystemService = apiSlice.injectEndpoints({
 export const {
   useGetAdminUsersQuery,
   useGetRoleCountsQuery,
+  useGetPermissionGroupsQuery,
+  useGetStaffRolesQuery,
+  useSaveStaffRoleMutation,
   useCreateUserMutation,
   useUpdateUserMutation,
   useSetUserActiveMutation,

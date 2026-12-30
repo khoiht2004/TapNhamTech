@@ -8,6 +8,7 @@ import {
   quickLookupQuerySchema,
   searchVariantsQuerySchema,
   specLabelsQuerySchema,
+  type AdjustStockDto,
   type SaveProductDto,
   type SetProductStatusDto,
 } from "./products.schema.js";
@@ -16,6 +17,7 @@ import { adminProductsService } from "./products.service.js";
 type IdParams = { id: string };
 
 const actorIdOf = (req: unknown) => getAuth(req as Request).user.id;
+const actorOf = (req: unknown) => getAuth(req as Request).user;
 
 export async function list(req: Request, res: Response) {
   res.success(HttpStatus.OK, await adminProductsService.list(parseQuery(listAdminProductsQuerySchema, req.query)));
@@ -41,11 +43,15 @@ export async function detail(req: Request<IdParams>, res: Response) {
 }
 
 export async function create(req: Request<{}, {}, SaveProductDto>, res: Response) {
-  res.success(HttpStatus.CREATED, await adminProductsService.create(actorIdOf(req), req.body));
+  res.success(HttpStatus.CREATED, await adminProductsService.create(actorOf(req), req.body));
 }
 
 export async function update(req: Request<IdParams, {}, SaveProductDto>, res: Response) {
-  res.success(HttpStatus.OK, await adminProductsService.update(actorIdOf(req), req.params.id, req.body));
+  res.success(HttpStatus.OK, await adminProductsService.update(actorOf(req), req.params.id, req.body));
+}
+
+export async function adjustStock(req: Request<IdParams, {}, AdjustStockDto>, res: Response) {
+  res.success(HttpStatus.OK, await adminProductsService.adjustStock(actorOf(req), req.params.id, req.body));
 }
 
 export async function listStockMovements(req: Request<IdParams>, res: Response) {

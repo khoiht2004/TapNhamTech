@@ -35,6 +35,7 @@ model Store {
   pickupOrders    Order[]          @relation("PickupOrders")
   reservedOrders  Order[]          @relation("ReservedOrders")
   stockMovements  StockMovement[]
+  staff           UserStore[]
 
   @@map("stores")
 }

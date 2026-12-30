@@ -23,6 +23,11 @@ const DEMO_ACCOUNTS = [
     password: "TapNham@123",
   },
   {
+    label: "Nhân viên 2",
+    email: "nhanvien2@tapnhamtech.vn",
+    password: "TapNham@123",
+  },
+  {
     label: "Khách 1",
     email: "khachhang1@gmail.com",
     password: "TapNham@123",
@@ -30,6 +35,11 @@ const DEMO_ACCOUNTS = [
   {
     label: "Khách 2",
     email: "khachhang2@gmail.com",
+    password: "TapNham@123",
+  },
+  {
+    label: "Khách 3",
+    email: "khachhang3@gmail.com",
     password: "TapNham@123",
   },
 ];
@@ -69,7 +79,7 @@ export function LoginForm() {
           <Button
             type="button"
             variant="link"
-            className="h-auto shrink-0 p-0 typo-label-md"
+            className="typo-label-md h-auto shrink-0 p-0"
             onClick={() => notifyComingSoon("Quên mật khẩu")}
           >
             Quên mật khẩu?
@@ -82,17 +92,25 @@ export function LoginForm() {
       <AuthDivider label="Hoặc đăng nhập nhanh" />
 
       <div className="grid grid-cols-2 gap-2">
-        <Button variant="outline" className="h-10" onClick={() => notifyComingSoon("Đăng nhập Google")}>
+        <Button
+          variant="outline"
+          className="h-10"
+          onClick={() => notifyComingSoon("Đăng nhập Google")}
+        >
           <UserRoundIcon className="text-primary" aria-hidden />
           Google
         </Button>
-        <Button variant="outline" className="h-10" onClick={() => notifyComingSoon("Đăng nhập bằng QR")}>
+        <Button
+          variant="outline"
+          className="h-10"
+          onClick={() => notifyComingSoon("Đăng nhập bằng QR")}
+        >
           <QrCodeIcon className="text-primary" aria-hidden />
           Mã QR
         </Button>
       </div>
 
-      <p className="text-center text-sm text-on-surface-variant">
+      <p className="text-on-surface-variant text-center text-sm">
         Chưa có tài khoản?{" "}
         <Link href={routes.register} className="typo-label-lg text-primary hover:underline">
           Đăng ký ngay
@@ -100,7 +118,7 @@ export function LoginForm() {
       </p>
 
       {/* Quick fill account - for testing */}
-      <div className="border-border mt-4 flex flex-col justify-center space-y-2 border-t pt-4">
+      <div className="border-border flex flex-col justify-center space-y-2 border-t pt-4">
         <p className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
           Tài khoản dùng thử
         </p>
@@ -112,12 +130,8 @@ export function LoginForm() {
               onClick={() => handleQuickFill(acc.email, acc.password)}
               className="border-border bg-muted/50 hover:border-primary hover:bg-primary/5 flex cursor-pointer flex-col items-start rounded-xl border p-2.5 text-left text-xs font-medium transition-all"
             >
-              <span className="text-foreground w-full truncate font-semibold">
-                {acc.label}
-              </span>
-              <span className="text-muted-foreground text-[10px]">
-                {acc.email}
-              </span>
+              <span className="text-foreground w-full truncate font-semibold">{acc.label}</span>
+              <span className="text-muted-foreground text-[10px]">{acc.email}</span>
             </button>
           ))}
         </div>

@@ -15,7 +15,10 @@ const userBase = {
     .min(2, "Họ tên ít nhất 2 ký tự")
     .max(100, "Họ tên tối đa 100 ký tự"),
   phone: phoneSchema,
-  role: z.enum(["ADMIN", "STAFF", "USER"], { error: "Vai trò không hợp lệ" }),
+  // publicId vai trò; vai trò hệ thống "Quản trị viên" = tài khoản Quản trị, không chọn gì = Khách hàng
+  roleIds: z.array(z.string().length(12)).max(20).default([]),
+  // publicId chi nhánh làm việc; Khách hàng (không vai trò) thì bỏ qua
+  storeIds: z.array(z.string().length(12)).max(50).default([]),
 };
 
 export const createUserSchema = z.object({ ...userBase, email: emailSchema, password: passwordSchema });

@@ -11,6 +11,7 @@ import { StatusBadge } from "@/components/admin/status-badge";
 import { Pagination } from "@/components/common/pagination";
 import { SearchInput } from "@/components/common/search-input";
 import { SelectFilter } from "@/components/common/select-filter";
+import { useCan } from "@/hooks/use-can";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PRODUCT_STATUS } from "@/config/admin-status";
@@ -39,7 +40,12 @@ export function ProductsView() {
   const products = useAdminProducts();
   const categories = useCategories();
   const { list, data } = products;
-  const [tab, setTab] = useState<Tab>("products");
+  const { can } = useCan();
+  const canEdit = can("product.edit");
+  // Chỉ có quyền danh mục (không xem sản phẩm): chỉ còn tab Danh mục & Thương hiệu
+  const canViewProducts = can("product.view");
+  const [pickedTab, setTab] = useState<Tab>("products");
+  const tab: Tab = canViewProducts ? pickedTab : "taxonomy";
 
   /** Danh mục con thụt vào dưới nhóm cha để chọn nhanh trong 1 ô */
   const categoryOptions = useMemo(
@@ -140,20 +146,26 @@ export function ProductsView() {
       cell: (p) => (
         <div className="flex justify-end gap-1">
           <Button variant="ghost" className="size-11" asChild>
-            <Link href={routes.adminProduct(p.id)} aria-label={`Sửa ${p.name}`} title="Sửa">
+            <Link
+              href={routes.adminProduct(p.id)}
+              aria-label={`${canEdit ? "Sửa" : "Xem"} ${p.name}`}
+              title={canEdit ? "Sửa" : "Xem"}
+            >
               <PencilIcon aria-hidden />
             </Link>
           </Button>
-          <Button
-            variant="ghost"
-            className="size-11"
-            aria-label={`${p.status === "ACTIVE" ? "Ẩn" : "Mở bán"} ${p.name}`}
-            title={p.status === "ACTIVE" ? "Ẩn khỏi trang bán hàng" : "Mở bán"}
-            disabled={products.isUpdating}
-            onClick={() => products.toggleVisible(p)}
-          >
-            {p.status === "ACTIVE" ? <EyeIcon aria-hidden /> : <EyeOffIcon aria-hidden />}
-          </Button>
+          {canEdit && (
+            <Button
+              variant="ghost"
+              className="size-11"
+              aria-label={`${p.status === "ACTIVE" ? "Ẩn" : "Mở bán"} ${p.name}`}
+              title={p.status === "ACTIVE" ? "Ẩn khỏi trang bán hàng" : "Mở bán"}
+              disabled={products.isUpdating}
+              onClick={() => products.toggleVisible(p)}
+            >
+              {p.status === "ACTIVE" ? <EyeIcon aria-hidden /> : <EyeOffIcon aria-hidden />}
+            </Button>
+          )}
         </div>
       ),
     },
@@ -163,12 +175,14 @@ export function ProductsView() {
     <AdminPage
       title="Sản phẩm & Danh mục"
       actions={
-        <Button className="h-11 px-4" asChild>
-          <Link href={routes.adminProductNew}>
-            <PlusIcon aria-hidden />
-            Thêm sản phẩm
-          </Link>
-        </Button>
+        canEdit && (
+          <Button className="h-11 px-4" asChild>
+            <Link href={routes.adminProductNew}>
+              <PlusIcon aria-hidden />
+              Thêm sản phẩm
+            </Link>
+          </Button>
+        )
       }
     >
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="gap-5">
@@ -176,10 +190,12 @@ export function ProductsView() {
           variant="line"
           className="border-outline-variant h-auto w-full scrollbar-none justify-start overflow-x-auto overflow-y-hidden border-b"
         >
-          <TabsTrigger value="products" className="h-11 flex-none px-2.5 sm:px-4">
-            Sản phẩm
-            {data && <span className="text-on-surface-variant">({data.pagination.total})</span>}
-          </TabsTrigger>
+          {canViewProducts && (
+            <TabsTrigger value="products" className="h-11 flex-none px-2.5 sm:px-4">
+              Sản phẩm
+              {data && <span className="text-on-surface-variant">({data.pagination.total})</span>}
+            </TabsTrigger>
+          )}
           <TabsTrigger value="taxonomy" className="h-11 flex-none px-2.5 sm:px-4">
             Danh mục & Thương hiệu
           </TabsTrigger>

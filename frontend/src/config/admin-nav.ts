@@ -14,20 +14,21 @@ import {
   ZapIcon,
   type LucideIcon,
 } from "lucide-react";
+import type { Permission } from "@/types";
 import { routes } from "./routes";
 
 export type AdminNavItem = {
   label: string;
   href: string;
   icon: LucideIcon;
+  /** Có ít nhất 1 quyền mới thấy mục và vào được trang (API cũng chặn) */
+  permissions: Permission[];
   /** Trang mới có giao diện, chưa có chức năng thật */
   comingSoon?: boolean;
 };
 
 export type AdminNavGroup = {
   label: string;
-  /** true = nhân viên (STAFF) không thấy nhóm này, API cũng chặn */
-  adminOnly?: boolean;
   items: AdminNavItem[];
 };
 
@@ -35,11 +36,17 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   {
     label: "Tổng quan",
     items: [
-      { label: "Tổng quan", href: routes.admin, icon: LayoutDashboardIcon },
+      {
+        label: "Tổng quan",
+        href: routes.admin,
+        icon: LayoutDashboardIcon,
+        permissions: ["dashboard.view"],
+      },
       {
         label: "Đơn hàng & Thống kê",
         href: routes.adminOrders,
         icon: ReceiptTextIcon,
+        permissions: ["order.view"],
       },
     ],
   },
@@ -50,38 +57,89 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         label: "Tra cứu nhanh",
         href: routes.adminQuickLookup,
         icon: ScanSearchIcon,
+        permissions: ["product.view"],
       },
       {
         label: "Sản phẩm & Danh mục",
         href: routes.adminProducts,
         icon: PackageIcon,
+        permissions: ["product.view", "category.manage"],
       },
-      { label: "Flash Sale", href: routes.adminFlashSales, icon: ZapIcon },
-      { label: "Quản lý Coupon", href: routes.adminCoupons, icon: TicketPercentIcon },
+      {
+        label: "Flash Sale",
+        href: routes.adminFlashSales,
+        icon: ZapIcon,
+        permissions: ["flash_sale.manage"],
+      },
+      {
+        label: "Quản lý Coupon",
+        href: routes.adminCoupons,
+        icon: TicketPercentIcon,
+        permissions: ["coupon.manage"],
+      },
     ],
   },
   {
     label: "Cửa hàng",
-    adminOnly: true,
     items: [
-      { label: "Thông tin cửa hàng", href: routes.adminStore, icon: StoreIcon },
-      { label: "Ngân hàng CK", href: routes.adminBank, icon: LandmarkIcon },
-      { label: "Hoàn tiền", href: routes.adminRefunds, icon: Undo2Icon },
+      {
+        label: "Thông tin cửa hàng",
+        href: routes.adminStore,
+        icon: StoreIcon,
+        permissions: ["store.manage"],
+      },
+      {
+        label: "Ngân hàng CK",
+        href: routes.adminBank,
+        icon: LandmarkIcon,
+        permissions: ["payment.manage"],
+      },
+      {
+        label: "Hoàn tiền",
+        href: routes.adminRefunds,
+        icon: Undo2Icon,
+        permissions: ["payment.manage"],
+      },
     ],
   },
   {
     label: "Hệ thống",
-    adminOnly: true,
     items: [
-      { label: "Quản lý người dùng", href: routes.adminUsers, icon: UsersIcon },
-      { label: "Nhật ký thao tác", href: routes.adminAuditLogs, icon: HistoryIcon },
-      { label: "Hàng đợi (Queue)", href: routes.adminQueues, icon: ListChecksIcon },
+      {
+        label: "Quản lý người dùng",
+        href: routes.adminUsers,
+        icon: UsersIcon,
+        permissions: ["user.view", "user.manage"],
+      },
+      {
+        label: "Nhật ký thao tác",
+        href: routes.adminAuditLogs,
+        icon: HistoryIcon,
+        permissions: ["audit.view"],
+      },
+      {
+        label: "Hàng đợi (Queue)",
+        href: routes.adminQueues,
+        icon: ListChecksIcon,
+        permissions: ["queue.manage"],
+      },
       {
         label: "Vai trò & Phân quyền",
         href: routes.adminRoles,
         icon: ShieldCheckIcon,
-        comingSoon: true,
+        permissions: ["role.manage"],
       },
     ],
   },
 ];
+
+const navItems = ADMIN_NAV.flatMap((g) => g.items);
+
+/** Mục menu ứng với đường dẫn (khớp dài nhất), để chặn trang theo quyền của mục đó */
+export function findNavItem(pathname: string) {
+  return navItems
+    .filter(
+      (i) => pathname === i.href || (i.href !== routes.admin && pathname.startsWith(`${i.href}/`)),
+    )
+    .sort((a, b) => b.href.length - a.href.length)[0];
+}

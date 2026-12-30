@@ -17,7 +17,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { ROLE_LABEL } from "@/config/admin-status";
+import { ACCOUNT_TYPE_LABEL } from "@/config/admin-status";
 import { AUDIT_ACTION_LABEL, AUDIT_GROUPS } from "@/config/audit-log";
 import { useListFilter } from "@/hooks/use-list-filter";
 import { useGetAuditLogsQuery } from "@/services/admin-ops.service";
@@ -57,7 +57,7 @@ export function AuditLogsView() {
           <span className="flex flex-col">
             <span className="typo-title-sm">{l.user.name ?? l.user.email}</span>
             <span className="text-on-surface-variant text-xs">
-              {ROLE_LABEL[l.user.role]} · {l.user.email}
+              {ACCOUNT_TYPE_LABEL[l.user.accountType]} · {l.user.email}
             </span>
           </span>
         ) : (
