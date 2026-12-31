@@ -2,7 +2,7 @@
 
 import { CheckboxField } from "@/components/form/checkbox-field";
 import { FormField } from "@/components/form/form-field";
-import { SelectField } from "@/components/form/select-field";
+import { LocationSelectFields } from "@/components/address/location-select-fields";
 import { SubmitButton } from "@/components/form/submit-button";
 import { Button } from "@/components/ui/button";
 import { useAddressForm } from "@/hooks/use-address-form";
@@ -46,24 +46,7 @@ export function AddressForm({ address, onSaved, onCancel, submitLabel = "Lưu v�
           error={errors.phone?.message}
           {...register("phone")}
         />
-        <SelectField
-          control={control}
-          name="provinceCode"
-          label="Tỉnh / Thành phố *"
-          placeholder="Chọn tỉnh / thành phố"
-          options={state.provinces}
-          onValueChange={state.resetWard}
-        />
-        <SelectField
-          control={control}
-          name="wardCode"
-          label="Phường / Xã *"
-          placeholder={
-            !state.hasProvince ? "Chọn tỉnh / thành trước" : state.isLoadingWards ? "Đang tải..." : "Chọn phường / xã"
-          }
-          options={state.wards}
-          disabled={!state.hasProvince || state.isLoadingWards}
-        />
+        <LocationSelectFields control={control} location={state.location} onProvinceChange={state.resetWard} />
         <FormField
           label="Số nhà, tên đường *"
           placeholder="VD: 125/4 Nguyễn Văn Cừ"
@@ -79,10 +62,10 @@ export function AddressForm({ address, onSaved, onCancel, submitLabel = "Lưu v�
         />
       </div>
 
-      {state.locationError && (
+      {state.location.locationError && (
         <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
           Không tải được danh sách tỉnh, phường.
-          <Button type="button" variant="link" className="h-auto p-0" onClick={state.retryLocations}>
+          <Button type="button" variant="link" className="h-auto p-0" onClick={state.location.retryLocations}>
             Thử lại
           </Button>
         </p>

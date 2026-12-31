@@ -1,8 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { skipToken } from "@reduxjs/toolkit/query/react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
-import { useGetProvincesQuery, useGetWardsQuery } from "@/services/address.service";
+import { useLocationOptions } from "@/hooks/use-location-options";
 import { useSaveBranchMutation } from "@/services/admin-system.service";
 import { getErrorMessage } from "@/services/base-query";
 import type { StoreBranch } from "@/types";
@@ -22,8 +21,7 @@ export function useBranchForm(branch: StoreBranch | null, onSaved: () => void) {
   });
 
   const provinceCode = useWatch({ control: form.control, name: "provinceCode" });
-  const provinces = useGetProvincesQuery();
-  const wards = useGetWardsQuery(provinceCode || skipToken);
+  const location = useLocationOptions(provinceCode);
 
   const onSubmit = form.handleSubmit(async (body) => {
     try {
@@ -39,10 +37,7 @@ export function useBranchForm(branch: StoreBranch | null, onSaved: () => void) {
     form,
     onSubmit,
     isSaving: isLoading,
-    provinces: provinces.data ?? [],
-    // currentData: đổi tỉnh thì không hiện phường của tỉnh cũ
-    wards: wards.currentData ?? [],
-    canPickWard: Boolean(provinceCode) && !wards.isFetching,
+    location,
     resetWard: () => form.setValue("wardCode", ""),
   };
 }

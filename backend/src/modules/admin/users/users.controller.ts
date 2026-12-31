@@ -12,10 +12,6 @@ export async function list(req: Request, res: Response) {
   res.success(HttpStatus.OK, await adminUsersService.list(parseQuery(listUsersQuerySchema, req.query)));
 }
 
-export async function roleCounts(_req: Request, res: Response) {
-  res.success(HttpStatus.OK, await adminUsersService.countByRole());
-}
-
 export async function create(req: Request<{}, {}, CreateUserDto>, res: Response) {
   await adminUsersService.create(getAuth(req).user, req.body);
   res.success(HttpStatus.CREATED, null);

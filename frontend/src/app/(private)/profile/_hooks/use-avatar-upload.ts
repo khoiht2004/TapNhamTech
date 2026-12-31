@@ -2,7 +2,7 @@ import type { ChangeEvent } from "react";
 import { toast } from "sonner";
 import { useRemoveAvatarMutation, useUpdateAvatarMutation } from "@/services/auth.service";
 import { getErrorMessage } from "@/services/base-query";
-import { IMAGE_RULE_TEXT, isValidImage } from "@/utils/image-file";
+import { takeImageFile } from "@/utils/image-file";
 
 /** Chọn ảnh là tải lên và lưu luôn, không cần bấm Lưu */
 export function useAvatarUpload() {
@@ -10,13 +10,8 @@ export function useAvatarUpload() {
   const [remove, { isLoading: isRemoving }] = useRemoveAvatarMutation();
 
   const selectFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
+    const file = takeImageFile(event);
     if (!file) return;
-    if (!isValidImage(file)) {
-      toast.error(`Chỉ nhận ảnh ${IMAGE_RULE_TEXT}`);
-      return;
-    }
     try {
       await update(file).unwrap();
       toast.success("Đã đổi ảnh đại diện");

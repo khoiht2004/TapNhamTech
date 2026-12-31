@@ -13,6 +13,7 @@ import {
   UsersIcon,
   ZapIcon,
   type LucideIcon,
+  CpuAi,
 } from "lucide-react";
 import type { Permission } from "@/types";
 import { routes } from "./routes";
@@ -110,6 +111,14 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         href: routes.adminUsers,
         icon: UsersIcon,
         permissions: ["user.view", "user.manage"],
+      },
+      {
+        label: "Cài đặt chatbot",
+        href: routes.adminChatbot,
+        icon: CpuAi,
+        // Lưu tạm permission khi nào làm sẽ đổi
+        permissions: ["dashboard.view"],
+        comingSoon: true,
       },
       {
         label: "Nhật ký thao tác",

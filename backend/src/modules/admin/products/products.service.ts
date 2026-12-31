@@ -45,6 +45,31 @@ function toHtml(text: string) {
     .join("");
 }
 
+type ActiveStore = { publicId: string; name: string };
+
+const loadActiveStores = (): Promise<ActiveStore[]> =>
+  prisma.store.findMany({
+    where: { isActive: true },
+    orderBy: { id: "asc" },
+    select: { publicId: true, name: true },
+  });
+
+/** Tồn kho 1 phiên bản ở từng chi nhánh đang hoạt động, chi nhánh chưa có dòng kho = 0 */
+const stocksByStore = (
+  stores: ActiveStore[],
+  inventories: { stock: number; store: { publicId: string } }[],
+) =>
+  stores.map((s) => ({
+    storeId: s.publicId,
+    storeName: s.name,
+    stock: inventories.find((inv) => inv.store.publicId === s.publicId)?.stock ?? 0,
+  }));
+
+const totalStockOf = (
+  inventories: { stock: number }[] | undefined,
+  stock: number | undefined,
+) => (inventories ? inventories.reduce((sum, i) => sum + i.stock, 0) : (stock ?? 0));
+
 class AdminProductsService {
   async list({
     search,
@@ -141,11 +166,7 @@ class AdminProductsService {
         },
       }),
       prisma.product.count({ where }),
-      prisma.store.findMany({
-        where: { isActive: true },
-        orderBy: { id: "asc" },
-        select: { publicId: true, name: true },
-      }),
+      loadActiveStores(),
     ]);
 
     return {
@@ -217,11 +238,7 @@ class AdminProductsService {
           },
         },
       }),
-      prisma.store.findMany({
-        where: { isActive: true },
-        orderBy: { id: "asc" },
-        select: { publicId: true, name: true },
-      }),
+      loadActiveStores(),
     ]);
     if (!product) throw AppError.notFound(Messages.PRODUCT_NOT_FOUND);
 
@@ -247,13 +264,7 @@ class AdminProductsService {
           ...v,
           price: Number(price),
           salePrice: salePrice === null ? null : Number(salePrice),
-          inventories: activeStores.map((s) => ({
-            storeId: s.publicId,
-            storeName: s.name,
-            stock:
-              inventories.find((inv) => inv.store.publicId === s.publicId)
-                ?.stock ?? 0,
-          })),
+          inventories: stocksByStore(activeStores, inventories),
         }),
       ),
     };
@@ -366,10 +377,7 @@ class AdminProductsService {
                 },
                 sortOrder,
               ) => {
-                const totalStock = inventories
-                  ? inventories.reduce((sum, i) => sum + i.stock, 0)
-                  : (stock ?? 0);
-                return { ...v, stock: totalStock, sortOrder };
+                return { ...v, stock: totalStockOf(inventories, stock), sortOrder };
               },
             ),
           },
@@ -386,36 +394,13 @@ class AdminProductsService {
         idx,
         { id: variantId, stock },
       ] of product.variants.entries()) {
-        const invInput = dto.variants[idx]?.inventories;
-        if (invInput?.length) {
-          for (const inv of invInput) {
-            const storeId = storeMap.get(inv.storeId);
-            if (!storeId) throw AppError.badRequest(Messages.STORE_NOT_FOUND);
-            await tx.storeInventory.create({
-              data: { storeId, variantId, stock: inv.stock },
-            });
-            await recordStock(tx, {
-              variantId,
-              storeId,
-              change: inv.stock,
-              reason: "INITIAL",
-              userId: actorId,
-            });
-          }
-        } else {
-          const firstStoreId = [...storeMap.values()][0];
-          if (firstStoreId)
-            await tx.storeInventory.create({
-              data: { storeId: firstStoreId, variantId, stock },
-            });
-          await recordStock(tx, {
-            variantId,
-            storeId: firstStoreId,
-            change: stock,
-            reason: "INITIAL",
-            userId: actorId,
-          });
-        }
+        await this.createInitialStock(tx, {
+          variantId,
+          inventories: dto.variants[idx]?.inventories,
+          totalStock: stock,
+          storeMap,
+          actorId,
+        });
       }
       await audit(tx, {
         actorId,
@@ -481,9 +466,7 @@ class AdminProductsService {
           { id, stock, loadedStock, inventories, ...variant },
         ] of dto.variants.entries()) {
           if (!id) {
-            const totalStock = inventories
-              ? inventories.reduce((sum, i) => sum + i.stock, 0)
-              : (stock ?? 0);
+            const totalStock = totalStockOf(inventories, stock);
             const { id: variantId } = await tx.productVariant.create({
               data: {
                 ...variant,
@@ -493,38 +476,14 @@ class AdminProductsService {
               },
               select: { id: true },
             });
-            if (inventories?.length) {
-              for (const inv of inventories) {
-                const storeId = storeMap.get(inv.storeId);
-                if (!storeId)
-                  throw AppError.badRequest(Messages.STORE_NOT_FOUND);
-                await tx.storeInventory.create({
-                  data: { storeId, variantId, stock: inv.stock },
-                });
-                await recordStock(tx, {
-                  variantId,
-                  storeId,
-                  change: inv.stock,
-                  reason: "INITIAL",
-                  userId: actorId,
-                  note: dto.stockNote,
-                });
-              }
-            } else {
-              const firstStoreId = [...storeMap.values()][0];
-              if (firstStoreId)
-                await tx.storeInventory.create({
-                  data: { storeId: firstStoreId, variantId, stock: totalStock },
-                });
-              await recordStock(tx, {
-                variantId,
-                storeId: firstStoreId,
-                change: totalStock,
-                reason: "INITIAL",
-                userId: actorId,
-                note: dto.stockNote,
-              });
-            }
+            await this.createInitialStock(tx, {
+              variantId,
+              inventories,
+              totalStock,
+              storeMap,
+              actorId,
+              note: dto.stockNote,
+            });
             continue;
           }
           const variantId = variantIds.get(id);
@@ -765,11 +724,7 @@ class AdminProductsService {
           },
         },
       }),
-      prisma.store.findMany({
-        where: { isActive: true },
-        orderBy: { id: "asc" },
-        select: { publicId: true, name: true },
-      }),
+      loadActiveStores(),
     ]);
 
     const normalized = q.toLowerCase();
@@ -789,13 +744,7 @@ class AdminProductsService {
           category: product.category.name,
           brand: product.brand?.name ?? null,
         },
-        inventories: activeStores.map((s) => ({
-          storeId: s.publicId,
-          storeName: s.name,
-          stock:
-            inventories.find((inv) => inv.store.publicId === s.publicId)
-              ?.stock ?? 0,
-        })),
+        inventories: stocksByStore(activeStores, inventories),
       }))
       .sort((a, b) => {
         // Ưu tiên khớp chính xác SKU / ID lên đầu
@@ -845,6 +794,58 @@ class AdminProductsService {
   }
 
   // ─── Helpers ────────────────────────────────────────────────────────────────
+
+  /** Tồn kho ban đầu của phiên bản mới (body kiểu cũ không có inventories: dồn vào chi nhánh đầu tiên) */
+  private async createInitialStock(
+    tx: Prisma.TransactionClient,
+    {
+      variantId,
+      inventories,
+      totalStock,
+      storeMap,
+      actorId,
+      note,
+    }: {
+      variantId: number;
+      inventories?: { storeId: string; stock: number }[];
+      totalStock: number;
+      storeMap: Map<string, number>;
+      actorId: number;
+      note?: string;
+    },
+  ) {
+    if (inventories?.length) {
+      for (const inv of inventories) {
+        const storeId = storeMap.get(inv.storeId);
+        if (!storeId) throw AppError.badRequest(Messages.STORE_NOT_FOUND);
+        await tx.storeInventory.create({
+          data: { storeId, variantId, stock: inv.stock },
+        });
+        await recordStock(tx, {
+          variantId,
+          storeId,
+          change: inv.stock,
+          reason: "INITIAL",
+          userId: actorId,
+          note,
+        });
+      }
+      return;
+    }
+    const firstStoreId = [...storeMap.values()][0];
+    if (firstStoreId)
+      await tx.storeInventory.create({
+        data: { storeId: firstStoreId, variantId, stock: totalStock },
+      });
+    await recordStock(tx, {
+      variantId,
+      storeId: firstStoreId,
+      change: totalStock,
+      reason: "INITIAL",
+      userId: actorId,
+      note,
+    });
+  }
 
   /**
    * Khóa product_variants trước rồi mới tới store_inventories: cùng thứ tự với hủy/hoàn đơn

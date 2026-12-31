@@ -1,3 +1,4 @@
+import "@src/config/zod.js";
 import cors from "cors";
 import express from "express";
 import { corsOptions } from "@src/config/cors.js";

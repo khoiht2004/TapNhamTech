@@ -47,7 +47,9 @@ export const createOrderSchema = z.discriminatedUnion(
   { error: "Hình thức nhận hàng không hợp lệ" },
 );
 
-export const sandboxTransferSchema = z.object({ mode: z.enum(["full", "half"]) });
+export const sandboxTransferSchema = z.object({
+  mode: z.enum(["full", "half"], { error: "Kiểu chuyển khoản thử không hợp lệ" }),
+});
 
 export const cancelOrderSchema = z.object({
   reason: z

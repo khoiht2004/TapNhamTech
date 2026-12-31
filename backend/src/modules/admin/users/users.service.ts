@@ -82,15 +82,6 @@ class AdminUsersService {
     };
   }
 
-  async countByRole() {
-    const [ADMIN, STAFF, USER] = await Promise.all([
-      prisma.user.count({ where: ACCOUNT_WHERE.ADMIN }),
-      prisma.user.count({ where: ACCOUNT_WHERE.STAFF }),
-      prisma.user.count({ where: ACCOUNT_WHERE.USER }),
-    ]);
-    return { ADMIN, STAFF, USER };
-  }
-
   /** Admin tạo thì dùng được ngay, không cần xác thực email */
   async create(actor: AuthUser, { email, password, name, phone, roleIds, storeIds }: CreateUserDto) {
     if ((await prisma.user.count({ where: { email } })) > 0) throw AppError.conflict(Messages.EMAIL_EXISTS);

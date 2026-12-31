@@ -2,7 +2,7 @@ import { Messages } from "@src/constants/index.js";
 import { env } from "@src/config/env.js";
 import { AppError } from "@src/errors/app-error.js";
 import { prisma } from "@src/lib/prisma.js";
-import { paymentService } from "./payment.service.js";
+import { findOwnTransfer, paymentService } from "./payment.service.js";
 import type { SepayWebhookDto } from "./payment.schema.js";
 
 /**
@@ -22,26 +22,11 @@ function sepayNow() {
 
 async function pendingTransfer(userId: number, orderPublicId: string) {
   if (!env.PAYMENT_SANDBOX) throw AppError.notFound(Messages.ORDER_NOT_FOUND);
-  const order = await prisma.order.findFirst({
-    where: { publicId: orderPublicId, userId },
-    select: {
-      status: true,
-      payments: {
-        orderBy: { id: "desc" },
-        take: 1,
-        select: { id: true, method: true, status: true, amount: true, paymentCode: true },
-      },
-    },
-  });
-  if (!order) throw AppError.notFound(Messages.ORDER_NOT_FOUND);
-  const payment = order.payments[0];
-  if (!payment || payment.method !== "BANK_TRANSFER" || !payment.paymentCode) {
-    throw AppError.badRequest("Đơn hàng này không thanh toán bằng chuyển khoản");
-  }
+  const { order, payment } = await findOwnTransfer(userId, orderPublicId);
   if (order.status !== "PENDING" || payment.status !== "PENDING") {
-    throw AppError.conflict("Đơn không còn chờ thanh toán");
+    throw AppError.conflict(Messages.PAYMENT_NOT_PENDING);
   }
-  return { ...payment, paymentCode: payment.paymentCode };
+  return payment;
 }
 
 export const paymentSandboxService = {

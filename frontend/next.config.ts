@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["192.168.1.131"],
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   experimental: {
     agentFeedback: true,

@@ -11,7 +11,6 @@ export const APP_DESCRIPTION =
 export const ACCESS_TOKEN_KEY = "access_token";
 export const REFRESH_TOKEN_KEY = "refresh_token";
 
-export const MOBILE_BREAKPOINT = 768;
 
 /** Số sản phẩm mỗi lần bấm "Xem thêm" ở trang chủ */
 export const HOME_PAGE_SIZE = 20;

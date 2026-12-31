@@ -7,6 +7,8 @@ model User {
   isActive              Boolean   @default(true) @map("is_active")
   verificationCode      String?   @map("verification_code") @db.VarChar(6)
   verificationCodeExpAt DateTime? @map("verification_code_exp_at")
+  /// Access token cấp trước thời điểm này bị từ chối (đổi mật khẩu = đăng xuất mọi thiết bị)
+  passwordChangedAt     DateTime? @map("password_changed_at")
   createdAt             DateTime  @default(now()) @map("created_at")
   updatedAt             DateTime  @updatedAt @map("updated_at")
 

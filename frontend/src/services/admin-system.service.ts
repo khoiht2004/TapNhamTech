@@ -22,11 +22,6 @@ export const adminSystemService = apiSlice.injectEndpoints({
       transformResponse: unwrapData<AdminUserList>,
       providesTags: ["AdminUser"],
     }),
-    getRoleCounts: builder.query<Record<AccountType, number>, void>({
-      query: () => "/admin/users/role-counts",
-      transformResponse: unwrapData<Record<AccountType, number>>,
-      providesTags: ["AdminUser"],
-    }),
     createUser: builder.mutation<null, CreateUserBody>({
       query: (body) => ({ url: "/admin/users", method: "POST", body }),
       transformResponse: unwrapData<null>,
@@ -103,7 +98,6 @@ export const adminSystemService = apiSlice.injectEndpoints({
 
 export const {
   useGetAdminUsersQuery,
-  useGetRoleCountsQuery,
   useGetPermissionGroupsQuery,
   useGetStaffRolesQuery,
   useSaveStaffRoleMutation,

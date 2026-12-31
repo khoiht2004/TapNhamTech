@@ -85,6 +85,10 @@ export const Messages = {
   RESEND_OTP_SUCCESS: "Đã gửi lại mã xác thực",
   CHANGE_PASSWORD_SUCCESS: "Đổi mật khẩu thành công",
 
+  // Thanh toán
+  PAYMENT_NOT_BANK_TRANSFER: "Đơn hàng này không thanh toán bằng chuyển khoản",
+  PAYMENT_NOT_PENDING: "Đơn không còn chờ thanh toán",
+
   // Upload
   FILE_REQUIRED: "Vui lòng chọn ảnh",
   FILE_TOO_LARGE: "Kích thước file vượt quá 3MB",

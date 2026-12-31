@@ -1,14 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { skipToken } from "@reduxjs/toolkit/query/react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { useCurrentUser } from "@/hooks/use-current-user";
-import {
-  useCreateAddressMutation,
-  useGetProvincesQuery,
-  useGetWardsQuery,
-  useUpdateAddressMutation,
-} from "@/services/address.service";
+import { useLocationOptions } from "@/hooks/use-location-options";
+import { useCreateAddressMutation, useUpdateAddressMutation } from "@/services/address.service";
 import { getErrorMessage } from "@/services/base-query";
 import type { Address } from "@/types";
 import { addressSchema, type AddressForm } from "@/validations/account.schema";
@@ -33,8 +28,7 @@ export function useAddressForm(address: Address | null, onSaved: (address: Addre
   });
 
   const provinceCode = useWatch({ control: form.control, name: "provinceCode" });
-  const provinces = useGetProvincesQuery();
-  const wards = useGetWardsQuery(provinceCode || skipToken);
+  const location = useLocationOptions(provinceCode);
 
   const onSubmit = form.handleSubmit(async (body) => {
     try {
@@ -52,16 +46,7 @@ export function useAddressForm(address: Address | null, onSaved: (address: Addre
     form,
     onSubmit,
     isSaving: isCreating || isUpdating,
-    provinces: provinces.data ?? [],
-    // currentData: đổi tỉnh thì không hiện phường của tỉnh cũ
-    wards: wards.currentData ?? [],
-    isLoadingWards: wards.isFetching,
-    hasProvince: Boolean(provinceCode),
+    location,
     resetWard: () => form.setValue("wardCode", ""),
-    locationError: provinces.isError || wards.isError,
-    retryLocations: () => {
-      if (provinces.isError) void provinces.refetch();
-      if (wards.isError) void wards.refetch();
-    },
   };
 }

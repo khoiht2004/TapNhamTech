@@ -99,39 +99,39 @@ async function autoConfirm(tx: Db, orderPublicId: string) {
   });
 }
 
+/** Đơn của chính chủ + lần thanh toán chuyển khoản mới nhất; không phải chuyển khoản thì báo lỗi */
+export async function findOwnTransfer(userId: number, orderPublicId: string) {
+  const order = await prisma.order.findFirst({
+    where: { publicId: orderPublicId, userId },
+    select: {
+      code: true,
+      status: true,
+      payments: {
+        orderBy: { id: "desc" },
+        take: 1,
+        select: {
+          id: true,
+          method: true,
+          status: true,
+          amount: true,
+          paymentCode: true,
+          expiresAt: true,
+        },
+      },
+    },
+  });
+  if (!order) throw AppError.notFound(Messages.ORDER_NOT_FOUND);
+  const payment = order.payments[0];
+  if (!payment || payment.method !== "BANK_TRANSFER" || !payment.paymentCode) {
+    throw AppError.badRequest(Messages.PAYMENT_NOT_BANK_TRANSFER);
+  }
+  return { order, payment: { ...payment, paymentCode: payment.paymentCode } };
+}
+
 class PaymentService {
   /** Thông tin chuyển khoản của 1 đơn cho chính chủ đơn (trang quét QR) */
   async transferInfo(userId: number, orderPublicId: string) {
-    const order = await prisma.order.findFirst({
-      where: { publicId: orderPublicId, userId },
-      select: {
-        code: true,
-        status: true,
-        total: true,
-        payments: {
-          orderBy: { id: "desc" },
-          take: 1,
-          select: {
-            method: true,
-            status: true,
-            amount: true,
-            paymentCode: true,
-            expiresAt: true,
-          },
-        },
-      },
-    });
-    if (!order) throw AppError.notFound(Messages.ORDER_NOT_FOUND);
-    const payment = order.payments[0];
-    if (
-      !payment ||
-      payment.method !== "BANK_TRANSFER" ||
-      !payment.paymentCode
-    ) {
-      throw AppError.badRequest(
-        "Đơn hàng này không thanh toán bằng chuyển khoản",
-      );
-    }
+    const { order, payment } = await findOwnTransfer(userId, orderPublicId);
 
     const amount = Number(payment.amount);
     const account = await bankAccountService.getActive();

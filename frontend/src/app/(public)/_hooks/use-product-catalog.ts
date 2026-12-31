@@ -34,7 +34,7 @@ export function useProductCatalog() {
   };
 }
 
-export function toParams(tab: string, page: number): ProductListParams {
+function toParams(tab: string, page: number): ProductListParams {
   return {
     category: tab === ALL_TAB ? undefined : tab,
     sort: "newest",

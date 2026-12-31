@@ -40,7 +40,7 @@ export function CouponFormDialog({ coupon, onClose }: CouponFormDialogProps) {
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField
-          label={isCodeLocked ? "Mã coupon (đã có người dùng, không đổi được)" : "Mã coupon *"}
+          label={isCodeLocked ? "Mã coupon (đã được sử dụng)" : "Mã coupon *"}
           placeholder="VD: TNTGIAM10"
           autoComplete="off"
           readOnly={isCodeLocked}

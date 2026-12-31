@@ -4,7 +4,7 @@ import { AppError } from "@src/errors/app-error.js";
 import { uploadImage } from "@src/middlewares/index.js";
 
 /** Mỗi loại ảnh 1 thư mục trên Cloudinary. Frontend gọi POST /admin/uploads/<folder> */
-export const ADMIN_UPLOAD_FOLDERS = ["products", "categories", "brands"] as const;
+const ADMIN_UPLOAD_FOLDERS = ["products", "categories", "brands"] as const;
 
 const router = Router();
 

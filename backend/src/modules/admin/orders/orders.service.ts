@@ -29,7 +29,7 @@ const STATUS_NOTE: Record<OrderStatus, string> = {
 };
 
 /** Các bước tiếp theo được phép. Khách tự đến lấy thì không có bước giao hàng */
-export function nextStatuses(status: OrderStatus, deliveryMethod: DeliveryMethod): OrderStatus[] {
+function nextStatuses(status: OrderStatus, deliveryMethod: DeliveryMethod): OrderStatus[] {
   switch (status) {
     case "PENDING":
       return ["CONFIRMED", "CANCELLED"];

@@ -1,5 +1,5 @@
 /** "Điện thoại Samsung" → "dien-thoai-samsung" */
-export const slugify = (text: string) =>
+const slugify = (text: string) =>
   text
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")

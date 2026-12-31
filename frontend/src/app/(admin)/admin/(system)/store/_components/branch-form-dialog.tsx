@@ -2,7 +2,7 @@
 
 import { FormDialog } from "@/components/admin/form-dialog";
 import { FormField } from "@/components/form/form-field";
-import { SelectField } from "@/components/form/select-field";
+import { LocationSelectFields } from "@/components/address/location-select-fields";
 import type { StoreBranch } from "@/types";
 import { useBranchForm } from "../_hooks/use-branch-form";
 
@@ -13,7 +13,7 @@ type BranchFormDialogProps = {
 };
 
 export function BranchFormDialog({ branch, onClose }: BranchFormDialogProps) {
-  const { form, onSubmit, isSaving, ...location } = useBranchForm(branch, onClose);
+  const { form, onSubmit, isSaving, location, resetWard } = useBranchForm(branch, onClose);
   const { register, control, formState } = form;
   const { errors } = formState;
 
@@ -35,22 +35,7 @@ export function BranchFormDialog({ branch, onClose }: BranchFormDialogProps) {
         {...register("name")}
       />
       <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField
-          control={control}
-          name="provinceCode"
-          label="Tỉnh / Thành phố *"
-          placeholder="Chọn tỉnh / thành phố"
-          options={location.provinces}
-          onValueChange={location.resetWard}
-        />
-        <SelectField
-          control={control}
-          name="wardCode"
-          label="Phường / Xã *"
-          placeholder="Chọn phường / xã"
-          options={location.wards}
-          disabled={!location.canPickWard}
-        />
+        <LocationSelectFields control={control} location={location} onProvinceChange={resetWard} />
       </div>
       <FormField
         label="Số nhà, tên đường *"

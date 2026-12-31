@@ -27,10 +27,6 @@ export const authService = apiSlice.injectEndpoints({
       query: (body) => ({ url: "/auth/resend-verification", method: "POST", body }),
       transformResponse: unwrapData<string>,
     }),
-    refreshToken: builder.mutation<TokenPair, { refreshToken: string }>({
-      query: (body) => ({ url: "/auth/refresh-token", method: "POST", body }),
-      transformResponse: unwrapData<TokenPair>,
-    }),
     /** Server đăng xuất mọi thiết bị và trả cặp token mới cho thiết bị này */
     changePassword: builder.mutation<TokenPair, ChangePasswordForm>({
       query: (body) => ({ url: "/auth/change-password", method: "POST", body }),
@@ -70,7 +66,6 @@ export const {
   useLoginMutation,
   useVerifyEmailMutation,
   useResendVerificationMutation,
-  useRefreshTokenMutation,
   useChangePasswordMutation,
   useUpdateProfileMutation,
   useUpdateAvatarMutation,

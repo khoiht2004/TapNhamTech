@@ -7,7 +7,6 @@ import { createUserSchema, updateUserSchema } from "./users.schema.js";
 const router = Router();
 
 router.get("/", can("user.view", "user.manage"), controller.list);
-router.get("/role-counts", can("user.view", "user.manage"), controller.roleCounts);
 router.use(can("user.manage"));
 router.post("/", validate(createUserSchema), controller.create);
 router.put("/:id", validate(updateUserSchema), controller.update);

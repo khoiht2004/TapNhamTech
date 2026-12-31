@@ -17,9 +17,6 @@ const authSlice = createSlice({
   name: "auth",
   initialState,
   reducers: {
-    setUser: (state, action: PayloadAction<User | null>) => {
-      state.user = action.payload;
-    },
     /** Reducer phải pure → việc xóa token nằm ở tokenStorage.clear(), không đặt ở đây */
     loggedOut: (state) => {
       state.user = null;
@@ -57,5 +54,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { setUser, loggedOut } = authSlice.actions;
+export const { loggedOut } = authSlice.actions;
 export default authSlice.reducer;

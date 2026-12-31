@@ -37,7 +37,7 @@ export async function authRequired(
     throw AppError.unauthorized(Messages.UNAUTHORIZED);
   }
 
-  const user = await authService.findAuthUser({ publicId: payload.sub });
+  const user = await authService.findAuthUser({ publicId: payload.sub }, payload.iat);
   if (!user) throw AppError.unauthorized(Messages.USER_NOT_FOUND);
 
   req.auth = { user, accessToken, payload };

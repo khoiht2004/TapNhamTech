@@ -11,6 +11,3 @@ export function can(...permissions: Permission[]) {
     next();
   };
 }
-
-export const hasPermission = (user: { permissions: Permission[] }, permission: Permission) =>
-  user.permissions.includes(permission);

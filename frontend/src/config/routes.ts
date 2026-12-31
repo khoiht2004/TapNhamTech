@@ -39,6 +39,7 @@ export const routes = {
   adminStore: "/admin/store",
   adminUsers: "/admin/users",
   adminBank: "/admin/bank",
+  adminChatbot: "/admin/chatbot",
   adminRefunds: "/admin/refunds",
   adminRoles: "/admin/roles",
   adminQueues: "/admin/queues",

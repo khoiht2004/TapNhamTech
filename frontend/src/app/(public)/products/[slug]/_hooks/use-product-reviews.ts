@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useGetProductReviewsQuery } from "@/services/catalog.service";
 
-export const REVIEWS_PER_PAGE = 5;
+const REVIEWS_PER_PAGE = 5;
 
 /** Danh sách trang đánh giá đã mở; mỗi trang render bằng 1 <ReviewPage> có query riêng */
 export function useProductReviews(slug: string) {

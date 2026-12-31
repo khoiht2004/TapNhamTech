@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import type { ProductListParams, ProductSort } from "@/types";
 
 const SORTS: ProductSort[] = ["popular", "discount", "price_asc", "price_desc", "newest"];
-export const DEFAULT_SORT: ProductSort = "popular";
+const DEFAULT_SORT: ProductSort = "popular";
 
 export type CategoryFilters = {
   brand: string[];

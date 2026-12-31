@@ -76,9 +76,13 @@ class AuthService {
 
   // ─── User ───────────────────────────────────────────────────────────────────
 
-  /** Tìm user đang active theo id nội bộ hoặc publicId (từ JWT) */
+  /**
+   * Tìm user đang active theo id nội bộ hoặc publicId (từ JWT).
+   * issuedAt (iat của access token, giây): token cấp trước lần đổi mật khẩu gần nhất bị từ chối
+   */
   async findAuthUser(
     where: { id: number } | { publicId: string },
+    issuedAt?: number,
   ): Promise<AuthUser | null> {
     const user = await prisma.user.findFirst({
       where: { ...where, isActive: true },
@@ -87,6 +91,7 @@ class AuthService {
         publicId: true,
         email: true,
         isVerified: true,
+        passwordChangedAt: true,
         profile: {
           select: { fullName: true, phone: true, avatarUrl: true, birthday: true, gender: true },
         },
@@ -96,7 +101,10 @@ class AuthService {
     });
     if (!user) return null;
 
-    const { profile, roles, stores, ...rest } = user;
+    const { profile, roles, stores, passwordChangedAt, ...rest } = user;
+    if (issuedAt !== undefined && passwordChangedAt && issuedAt < Math.floor(passwordChangedAt.getTime() / 1000)) {
+      throw AppError.unauthorized(Messages.TOKEN_REVOKED);
+    }
     const accountType = accountTypeOf(roles.map((r) => r.role));
     let permissions: Permission[] = [];
     if (accountType === "ADMIN") permissions = [...ALL_PERMISSIONS];
@@ -218,7 +226,11 @@ class AuthService {
    */
   async logout(refreshToken: string, accessToken: string | null) {
     await prisma.refreshToken.deleteMany({ where: { token: refreshToken } });
+    await this.revokeAccessToken(accessToken);
+  }
 
+  /** Đưa access token vào danh sách thu hồi tới khi nó hết hạn */
+  private async revokeAccessToken(accessToken: string | null) {
     const payload = accessToken ? this.tryVerifyAccessToken(accessToken) : null;
     if (!accessToken || !payload) return;
     if (await this.isTokenRevoked(accessToken)) return;
@@ -282,6 +294,7 @@ class AuthService {
   async changePassword(
     user: AuthUser,
     { oldPassword, newPassword }: ChangePasswordDto,
+    accessToken: string,
   ) {
     const current = await prisma.user.findUnique({
       where: { id: user.id },
@@ -292,10 +305,14 @@ class AuthService {
     }
 
     const password = await bcrypt.hash(newPassword, BCRYPT_SALT_ROUNDS);
+    // Làm tròn xuống giây (iat của JWT tính bằng giây) để cặp token cấp ngay sau đây vẫn hợp lệ
+    const passwordChangedAt = new Date(Math.floor(Date.now() / 1000) * 1000);
     await prisma.$transaction([
-      prisma.user.update({ where: { id: user.id }, data: { password } }),
+      prisma.user.update({ where: { id: user.id }, data: { password, passwordChangedAt } }),
       prisma.refreshToken.deleteMany({ where: { userId: user.id } }),
     ]);
+    // Token cũ cấp cùng giây với lúc đổi vẫn lọt qua passwordChangedAt → thu hồi riêng token đang dùng
+    await this.revokeAccessToken(accessToken);
     const tokens = await this.issueTokens(user);
     if (user.accountType !== "USER") {
       await audit(prisma, {
