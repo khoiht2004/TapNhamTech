@@ -20,6 +20,10 @@ export async function getHome(_req: Request, res: Response) {
   res.success(HttpStatus.OK, await catalogService.getHomeData());
 }
 
+export async function getPromo(_req: Request, res: Response) {
+  res.success(HttpStatus.OK, await catalogService.getPromo());
+}
+
 export async function listProducts(req: Request, res: Response) {
   res.success(HttpStatus.OK, await catalogService.listProducts(parseQuery(listProductsQuerySchema, req.query)));
 }

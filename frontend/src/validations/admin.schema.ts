@@ -152,6 +152,7 @@ const timeSchema = z.string().regex(/^\d{2}:\d{2}$/, "Vui lòng chọn giờ");
 export const flashSaleSchema = z
   .object({
     name: z.string().trim().min(3, "Tên đợt ít nhất 3 ký tự").max(100, "Tên đợt tối đa 100 ký tự"),
+    description: z.string().trim().max(150, "Mô tả tối đa 150 ký tự"),
     startDate: z.string().min(1, "Vui lòng chọn ngày bắt đầu"),
     startTime: timeSchema,
     endDate: z.string().min(1, "Vui lòng chọn ngày kết thúc"),

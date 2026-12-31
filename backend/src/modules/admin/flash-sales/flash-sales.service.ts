@@ -8,6 +8,7 @@ import type { AddFlashSaleItemDto, SaveFlashSaleDto, UpdateFlashSaleItemDto } fr
 const saleSelect = {
   publicId: true,
   name: true,
+  description: true,
   startsAt: true,
   endsAt: true,
   isActive: true,
@@ -73,10 +74,10 @@ class AdminFlashSalesService {
   }
 
   async update(publicId: string, dto: SaveFlashSaleDto) {
-    const before = await prisma.flashSale.findUnique({ where: { publicId }, select: { name: true, startsAt: true, endsAt: true, isActive: true } });
+    const before = await prisma.flashSale.findUnique({ where: { publicId }, select: { name: true, description: true, startsAt: true, endsAt: true, isActive: true } });
     if (!before) throw AppError.notFound(Messages.FLASH_SALE_NOT_FOUND);
     const sale = toSale(await prisma.flashSale.update({ where: { publicId }, data: dto, select: saleSelect }));
-    const changes = diff(before, sale, ["name", "startsAt", "endsAt", "isActive"]);
+    const changes = diff(before, sale, ["name", "description", "startsAt", "endsAt", "isActive"]);
     if (changes) await audit(prisma, { action: "flash_sale.updated", entityType: "flash_sale", entityId: publicId, summary: `Sửa flash sale ${sale.name}`, changes });
     return sale;
   }

@@ -15,7 +15,9 @@ type Dialog =
   | null;
 
 export function useFlashSales() {
-  const { data, isFetching, isError, refetch } = useGetFlashSalesQuery(undefined, { refetchOnMountOrArgChange: true });
+  const { data, isFetching, isError, refetch } = useGetFlashSalesQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
   const [setActive, { isLoading: isToggling }] = useSetFlashSaleActiveMutation();
   const [removeRequest, { isLoading: isRemoving }] = useRemoveFlashSaleItemMutation();
   const [pickedId, setPickedId] = useState<string | null>(null);
@@ -23,13 +25,17 @@ export function useFlashSales() {
 
   // Chưa chọn thì mở đợt đang chạy, không có thì đợt mới nhất
   const selected =
-    data?.find((sale) => sale.id === pickedId) ?? data?.find((sale) => sale.status === "running") ?? data?.[0];
+    data?.find((sale) => sale.id === pickedId) ??
+    data?.find((sale) => sale.status === "running") ??
+    data?.[0];
 
   const toggleActive = async () => {
     if (!selected) return;
     try {
       await setActive({ id: selected.id, isActive: !selected.isActive }).unwrap();
-      toast.success(selected.isActive ? "Đã tạm dừng đợt sale, giá về bình thường" : "Đã bật lại đợt sale");
+      toast.success(
+        selected.isActive ? "Đã tạm dừng đợt sale, giá về bình thường" : "Đã bật lại đợt sale",
+      );
     } catch (error) {
       toast.error(getErrorMessage(error, "Không đổi được trạng thái đợt sale"));
     }

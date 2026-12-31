@@ -33,6 +33,11 @@ export const catalogService = apiSlice.injectEndpoints({
       transformResponse: unwrapData<HomeData>,
       providesTags: ["Catalog"],
     }),
+    getPromo: builder.query<{ text: string | null }, void>({
+      query: () => "/promo",
+      transformResponse: unwrapData<{ text: string | null }>,
+      providesTags: ["Catalog"],
+    }),
     getProducts: builder.query<Paginated<ProductCard>, ProductListParams>({
       query: (params) => ({ url: "/products", params }),
       transformResponse: unwrapData<Paginated<ProductCard>>,
@@ -44,12 +49,21 @@ export const catalogService = apiSlice.injectEndpoints({
       providesTags: ["Catalog"],
     }),
     getSimilarProducts: builder.query<ProductCard[], { slug: string; limit?: number }>({
-      query: ({ slug, limit }) => ({ url: `/products/${encodeURIComponent(slug)}/similar`, params: { limit } }),
+      query: ({ slug, limit }) => ({
+        url: `/products/${encodeURIComponent(slug)}/similar`,
+        params: { limit },
+      }),
       transformResponse: unwrapData<ProductCard[]>,
       providesTags: ["Catalog"],
     }),
-    getProductReviews: builder.query<Paginated<ProductReview>, { slug: string; page?: number; limit?: number }>({
-      query: ({ slug, ...params }) => ({ url: `/products/${encodeURIComponent(slug)}/reviews`, params }),
+    getProductReviews: builder.query<
+      Paginated<ProductReview>,
+      { slug: string; page?: number; limit?: number }
+    >({
+      query: ({ slug, ...params }) => ({
+        url: `/products/${encodeURIComponent(slug)}/reviews`,
+        params,
+      }),
       transformResponse: unwrapData<Paginated<ProductReview>>,
     }),
   }),
@@ -57,6 +71,7 @@ export const catalogService = apiSlice.injectEndpoints({
 
 export const {
   useGetBrandsQuery,
+  useGetPromoQuery,
   useGetCategoriesQuery,
   useGetCategoryQuery,
   useGetHomeQuery,

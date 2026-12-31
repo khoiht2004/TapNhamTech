@@ -11,12 +11,20 @@ import {
 } from "@/services/admin-product.service";
 import { getErrorMessage } from "@/services/base-query";
 import type { FlashSaleItem, VariantOption } from "@/types";
-import { flashSaleItemSchema, type FlashSaleItemInput, type FlashSaleItemOutput } from "@/validations/admin.schema";
+import {
+  flashSaleItemSchema,
+  type FlashSaleItemInput,
+  type FlashSaleItemOutput,
+} from "@/validations/admin.schema";
 
 const MIN_SEARCH_LENGTH = 2;
 
 /** item = null → thêm sản phẩm vào đợt */
-export function useFlashSaleItemForm(saleId: string, item: FlashSaleItem | null, onSaved: () => void) {
+export function useFlashSaleItemForm(
+  saleId: string,
+  item: FlashSaleItem | null,
+  onSaved: () => void,
+) {
   const [add, { isLoading: isAdding }] = useAddFlashSaleItemMutation();
   const [update, { isLoading: isUpdating }] = useUpdateFlashSaleItemMutation();
   const [keyword, setKeyword] = useState("");
@@ -28,7 +36,11 @@ export function useFlashSaleItemForm(saleId: string, item: FlashSaleItem | null,
 
   const form = useForm<FlashSaleItemInput, unknown, FlashSaleItemOutput>({
     resolver: zodResolver(flashSaleItemSchema),
-    defaultValues: { variantId: item?.id ?? "", salePrice: item?.salePrice ?? null, quantity: item?.quantity ?? 10 },
+    defaultValues: {
+      variantId: item?.id ?? "",
+      salePrice: item?.salePrice ?? null,
+      quantity: item?.quantity ?? 10,
+    },
   });
 
   const onSubmit = form.handleSubmit(async ({ variantId, ...body }) => {

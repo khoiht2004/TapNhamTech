@@ -1,7 +1,9 @@
 import { Router } from "express";
 import {
-  authRateLimiter,
+  authIpRateLimiter,
   authRequired,
+  emailSendRateLimiter,
+  loginAccountRateLimiter,
   rejectRevokedToken,
   validate,
 } from "@src/middlewares/index.js";
@@ -20,13 +22,15 @@ const router = Router();
 // PUBLIC
 router.post(
   "/register",
-  authRateLimiter,
+  authIpRateLimiter,
+  emailSendRateLimiter,
   validate(registerSchema),
   controller.register,
 );
 router.post(
   "/login",
-  authRateLimiter,
+  authIpRateLimiter,
+  loginAccountRateLimiter,
   rejectRevokedToken,
   validate(loginSchema),
   controller.login,
@@ -38,13 +42,14 @@ router.post(
 );
 router.post(
   "/verify-email",
-  authRateLimiter,
+  authIpRateLimiter,
   validate(verifyEmailSchema),
   controller.verifyEmail,
 );
 router.post(
   "/resend-verification",
-  authRateLimiter,
+  authIpRateLimiter,
+  emailSendRateLimiter,
   validate(resendVerificationSchema),
   controller.resendVerification,
 );

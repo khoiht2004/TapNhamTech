@@ -1,13 +1,14 @@
 // Đợt flash sale: có hiệu lực khi isActive và đang trong khung giờ startsAt–endsAt
 model FlashSale {
-  id        Int      @id @default(autoincrement()) @db.UnsignedInt
-  publicId  String   @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
-  name      String   @db.VarChar(100)
-  startsAt  DateTime @map("starts_at")
-  endsAt    DateTime @map("ends_at")
-  isActive  Boolean  @default(true) @map("is_active")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id          Int      @id @default(autoincrement()) @db.UnsignedInt
+  publicId    String   @unique @default(nanoid(12)) @map("public_id") @db.Char(12)
+  name        String   @db.VarChar(100)
+  description String?  @db.VarChar(150) // hiện trên thanh promo đầu trang khi đợt đang chạy
+  startsAt    DateTime @map("starts_at")
+  endsAt      DateTime @map("ends_at")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
   items FlashSaleItem[]
 

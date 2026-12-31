@@ -1,6 +1,13 @@
 "use client";
 
-import { CalendarClockIcon, PauseIcon, PencilIcon, PlayIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import {
+  CalendarClockIcon,
+  PauseIcon,
+  PencilIcon,
+  PlayIcon,
+  PlusIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { AdminPage } from "@/components/admin/admin-page";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { DataTable, type Column } from "@/components/admin/data-table";
@@ -30,25 +37,29 @@ export function FlashSalesView() {
         <div className="flex min-w-60 items-center gap-3">
           <ProductThumb url={item.thumbnailUrl} />
           <div className="flex min-w-0 flex-col">
-            <span className="line-clamp-2 typo-title-sm whitespace-normal">{item.productName}</span>
-            <span className="text-xs text-on-surface-variant">
+            <span className="typo-title-sm line-clamp-2 whitespace-normal">{item.productName}</span>
+            <span className="text-on-surface-variant text-xs">
               {item.variantName} · <span className="font-mono">{item.sku}</span>
             </span>
-            {!item.isSelling && <span className="text-xs text-destructive">Sản phẩm đang ẩn, khách không thấy</span>}
+            {!item.isSelling && (
+              <span className="text-destructive text-xs">Sản phẩm đang ẩn, khách không thấy</span>
+            )}
           </div>
         </div>
       ),
     },
     {
       header: "Giá gốc",
-      cell: (item) => <span className="text-on-surface-variant tabular-nums">{formatPrice(item.price)}</span>,
+      cell: (item) => (
+        <span className="text-on-surface-variant tabular-nums">{formatPrice(item.price)}</span>
+      ),
     },
     {
       header: "Giá flash sale",
       cell: (item) => (
         <span className="flex flex-col tabular-nums">
           <span className="typo-title-sm text-tnt-secondary">{formatPrice(item.salePrice)}</span>
-          <span className="text-xs text-on-surface-variant">
+          <span className="text-on-surface-variant text-xs">
             -{Math.round((1 - item.salePrice / item.price) * 100)}%
           </span>
         </span>
@@ -61,9 +72,9 @@ export function FlashSalesView() {
           <span className="tabular-nums">
             {item.soldCount} / {item.quantity}
           </span>
-          <span className="h-1.5 overflow-hidden rounded-full bg-surface-high" aria-hidden>
+          <span className="bg-surface-high h-1.5 overflow-hidden rounded-full" aria-hidden>
             <span
-              className="block h-full rounded-full bg-sale"
+              className="bg-sale block h-full rounded-full"
               style={{ width: `${(item.soldCount / item.quantity) * 100}%` }}
             />
           </span>
@@ -87,7 +98,7 @@ export function FlashSalesView() {
           </Button>
           <Button
             variant="ghost"
-            className="size-11 hover:text-destructive"
+            className="hover:text-destructive size-11"
             aria-label={`Gỡ ${item.productName} khỏi đợt sale`}
             title="Gỡ khỏi đợt sale"
             onClick={() => openDialog({ type: "remove", item })}
@@ -148,7 +159,10 @@ export function FlashSalesView() {
                   <PencilIcon aria-hidden />
                   Sửa đợt
                 </Button>
-                <Button className="h-11 px-3" onClick={() => openDialog({ type: "item", item: null })}>
+                <Button
+                  className="h-11 px-3"
+                  onClick={() => openDialog({ type: "item", item: null })}
+                >
                   <PlusIcon aria-hidden />
                   Thêm sản phẩm
                 </Button>

@@ -8,6 +8,7 @@ router.get("/categories", controller.getCategories);
 router.get("/categories/:slug", controller.getCategoryDetail);
 router.get("/brands", controller.getBrands);
 router.get("/home", controller.getHome);
+router.get("/promo", controller.getPromo);
 
 router.get("/products", controller.listProducts);
 router.get("/products/:slug", controller.getProductDetail);

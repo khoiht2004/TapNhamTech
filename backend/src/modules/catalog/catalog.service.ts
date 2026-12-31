@@ -842,6 +842,17 @@ class CatalogService {
       : null;
   }
 
+  /** Mô tả của đợt flash sale đang chạy, mới tạo nhất, cho thanh promo đầu trang */
+  async getPromo(): Promise<{ text: string | null }> {
+    const now = new Date();
+    const sale = await prisma.flashSale.findFirst({
+      where: { isActive: true, startsAt: { lte: now }, endsAt: { gt: now } },
+      orderBy: { id: "desc" },
+      select: { description: true },
+    });
+    return { text: sale?.description ?? null };
+  }
+
   async getHomeData(): Promise<HomeData> {
     const parents = await prisma.category.findMany({
       where: { parentId: null, isActive: true },

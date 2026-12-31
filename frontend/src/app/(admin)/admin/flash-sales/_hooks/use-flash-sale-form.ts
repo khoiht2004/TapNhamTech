@@ -16,6 +16,7 @@ function toFormValues(sale: FlashSale | null): FlashSaleForm {
     const today = new Date();
     return {
       name: "",
+      description: "",
       startDate: toDate(today),
       startTime: "00:00",
       endDate: toDate(addDays(today, 3)),
@@ -24,6 +25,7 @@ function toFormValues(sale: FlashSale | null): FlashSaleForm {
   }
   return {
     name: sale.name,
+    description: sale.description ?? "",
     startDate: toDate(sale.startsAt),
     startTime: toTime(sale.startsAt),
     endDate: toDate(sale.endsAt),
@@ -39,18 +41,25 @@ export function useFlashSaleForm(sale: FlashSale | null, onSaved: (id: string) =
     defaultValues: toFormValues(sale),
   });
 
-  const onSubmit = form.handleSubmit(async ({ name, startDate, startTime, endDate, endTime }) => {
-    try {
-      const saved = await save({
-        id: sale?.id ?? null,
-        body: { name, startsAt: toIso(startDate, startTime), endsAt: toIso(endDate, endTime) },
-      }).unwrap();
-      toast.success(sale ? "Đã cập nhật đợt sale" : "Đã tạo đợt sale, giờ hãy thêm sản phẩm");
-      onSaved(saved.id);
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Không lưu được đợt sale"));
-    }
-  });
+  const onSubmit = form.handleSubmit(
+    async ({ name, description, startDate, startTime, endDate, endTime }) => {
+      try {
+        const saved = await save({
+          id: sale?.id ?? null,
+          body: {
+            name,
+            description,
+            startsAt: toIso(startDate, startTime),
+            endsAt: toIso(endDate, endTime),
+          },
+        }).unwrap();
+        toast.success(sale ? "Đã cập nhật đợt sale" : "Đã tạo đợt sale, giờ hãy thêm sản phẩm");
+        onSaved(saved.id);
+      } catch (error) {
+        toast.error(getErrorMessage(error, "Không lưu được đợt sale"));
+      }
+    },
+  );
 
   return { form, onSubmit, isSaving: isLoading };
 }

@@ -260,6 +260,8 @@ export type FlashSaleItem = {
 export type FlashSale = {
   id: string;
   name: string;
+  /** Hiện trên thanh promo đầu trang khi đợt đang chạy */
+  description: string | null;
   /** ISO */
   startsAt: string;
   endsAt: string;
@@ -268,7 +270,12 @@ export type FlashSale = {
   items: FlashSaleItem[];
 };
 
-export type SaveFlashSaleBody = { name: string; startsAt: string; endsAt: string };
+export type SaveFlashSaleBody = {
+  name: string;
+  description: string;
+  startsAt: string;
+  endsAt: string;
+};
 
 /** GET /admin/products/variants?search= */
 export type VariantOption = {

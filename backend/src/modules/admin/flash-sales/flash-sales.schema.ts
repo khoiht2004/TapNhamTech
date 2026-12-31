@@ -11,6 +11,12 @@ export const saveFlashSaleSchema = z
       .trim()
       .min(3, "Tên đợt ít nhất 3 ký tự")
       .max(100, "Tên đợt tối đa 100 ký tự"),
+    description: z
+      .string()
+      .trim()
+      .max(150, "Mô tả tối đa 150 ký tự")
+      .optional()
+      .transform((v) => v || null), // để trống → null, thanh promo không hiện
     startsAt: dateTime("Thời gian bắt đầu"),
     endsAt: dateTime("Thời gian kết thúc"),
   })

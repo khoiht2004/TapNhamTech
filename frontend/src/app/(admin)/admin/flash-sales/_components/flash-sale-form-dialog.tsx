@@ -3,6 +3,7 @@
 import { FormDialog } from "@/components/admin/form-dialog";
 import { DatePickerField } from "@/components/form/date-picker-field";
 import { FormField } from "@/components/form/form-field";
+import { TextareaField } from "@/components/form/textarea-field";
 import { PROMOTION_DATE_RANGE } from "@/config/admin-status";
 import type { FlashSale } from "@/types";
 import { useFlashSaleForm } from "../_hooks/use-flash-sale-form";
@@ -35,11 +36,39 @@ export function FlashSaleFormDialog({ sale, onSaved, onClose }: FlashSaleFormDia
         error={errors.name?.message}
         {...register("name")}
       />
+      <TextareaField
+        label="Mô tả trên thanh đầu trang"
+        placeholder="VD: Siêu sale 12.12 — Giảm đến 25% linh kiện PC & laptop"
+        rows={2}
+        maxLength={150}
+        error={errors.description?.message}
+        {...register("description")}
+      />
       <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
-        <DatePickerField control={control} name="startDate" label="Ngày bắt đầu *" {...PROMOTION_DATE_RANGE} />
-        <FormField label="Giờ bắt đầu *" type="time" error={errors.startTime?.message} {...register("startTime")} />
-        <DatePickerField control={control} name="endDate" label="Ngày kết thúc *" {...PROMOTION_DATE_RANGE} />
-        <FormField label="Giờ kết thúc *" type="time" error={errors.endTime?.message} {...register("endTime")} />
+        <DatePickerField
+          control={control}
+          name="startDate"
+          label="Ngày bắt đầu *"
+          {...PROMOTION_DATE_RANGE}
+        />
+        <FormField
+          label="Giờ bắt đầu *"
+          type="time"
+          error={errors.startTime?.message}
+          {...register("startTime")}
+        />
+        <DatePickerField
+          control={control}
+          name="endDate"
+          label="Ngày kết thúc *"
+          {...PROMOTION_DATE_RANGE}
+        />
+        <FormField
+          label="Giờ kết thúc *"
+          type="time"
+          error={errors.endTime?.message}
+          {...register("endTime")}
+        />
       </div>
     </FormDialog>
   );
